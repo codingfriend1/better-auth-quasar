@@ -45,7 +45,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   if (!context) {
     throw new Error(
       "[better-auth-quasar] The store was used before the extension was set up. " +
-        "Create src/boot/better-auth.ts with defineBetterAuth() and add it to the boot list in quasar.config."
+        "Create src/boot/better-auth.ts (or .js) with defineBetterAuth() and add it to the boot list in quasar.config."
     );
   }
 

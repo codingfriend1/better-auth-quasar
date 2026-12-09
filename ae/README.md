@@ -33,7 +33,7 @@ Everything is also available from a Pinia store, so you can build your own scree
 quasar ext add better-auth-quasar
 ```
 
-It creates `src/boot/better-auth.ts`. Set `baseURL` there to your Better Auth server's address.
+It creates `src/boot/better-auth.ts` (or `.js` in a JavaScript app). Set `baseURL` there to your Better Auth server's address.
 
 **2. Add a sign-in page.** Create `src/pages/SignInPage.vue`:
 

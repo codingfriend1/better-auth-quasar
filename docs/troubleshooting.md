@@ -48,7 +48,7 @@ That's expected. Sensitive changes need a recent sign-in. Click "Sign in again",
 
 ## "The store was used before the extension was set up"
 
-`useBetterAuthStore()` ran before `src/boot/better-auth.ts`. Check that:
+`useBetterAuthStore()` ran before `src/boot/better-auth.ts` (or `.js`). Check that:
 
 - the file exists and its default export is `defineBetterAuth({...})`,
 - you're not calling the store at the top level of a module that's imported by a boot file listed earlier.
