@@ -1,0 +1,27 @@
+{
+  "name": "playground",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A Quasar App Extension Playground",
+  "author": "Jon Paul Miles <codingfriend1@gmail.com>",
+  "type": "module",
+  "scripts": {
+    "dev": "quasar dev",
+    "build": "quasar build",
+    "prepare": "quasar prepare --silent",
+    "invoke": "quasar ext invoke better-auth-quasar",
+    "cycle": "quasar ext uninvoke better-auth-quasar && quasar ext invoke better-auth-quasar"
+  },
+  "dependencies": {
+    "@quasar/extras": "^2.1.0",
+    "quasar": "catalog:",
+    "vue": "catalog:",
+    "vue-router": "^5.0.6"
+  },
+  "devDependencies": {
+    "@quasar/app-vite": "catalog:",
+    "@types/node": "^22.19.11",
+    "quasar-app-extension-better-auth-quasar": "workspace:*"
+  },
+  "productName": "Quasar App Extension Playground"
+}
