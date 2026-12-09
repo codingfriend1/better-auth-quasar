@@ -19,6 +19,11 @@ export default defineConfig((/* ctx */) => ({
     }
   },
 
+  framework: {
+    // Used by the examples page for "Signed in." messages
+    plugins: ["Notify"]
+  },
+
   devServer: {
     open: !process.env.CI
   }

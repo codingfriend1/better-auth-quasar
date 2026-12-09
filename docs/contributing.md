@@ -6,6 +6,7 @@ Thanks for helping improve the extension. This page covers working on its code.
 - [Setup](#setup)
 - [Running the playground](#running-the-playground)
 - [Checks](#checks)
+- [Tests](#tests)
 - [Publishing](#publishing)
 
 ## Project layout
@@ -27,9 +28,13 @@ ae/                         the extension (published to npm)
       guards.ts             route guards
       errors.ts             turning errors into user messages
       messages.ts           every word users see
-      components/           BetterAuthLogin, BetterAuthAccount and their parts
+      components/           BetterAuthLogin, BetterAuthAccount, and the screens and sections they're built from
 playground/                 a Quasar app for trying the extension
   server/index.ts           a Better Auth test server (in memory, emails printed)
+  src/pages/index/examples.vue  the customizing examples from the docs
+tests/
+  unit/                     Vitest: options, errors, redirects, messages
+  e2e/                      Playwright: every flow in a real browser
 docs/                       these guides
 ```
 
@@ -82,16 +87,28 @@ Run these before opening a pull request:
 ```bash
 pnpm run lint:check   # formatting and lint
 pnpm run typecheck    # TypeScript
+pnpm test             # unit and browser tests
 ```
+
+GitHub Actions runs all of them on every push and pull request (`.github/workflows/ci.yml`).
+
+## Tests
+
+```bash
+pnpm test:unit   # fast, no browser
+pnpm test:e2e    # starts the test server and the playground, then runs every flow in Chromium
+```
+
+The first time, install the test browser with `pnpm exec playwright install chromium`, or point at a Chrome you already have:
+
+```bash
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pnpm test:e2e
+```
+
+If the server and playground are already running (`pnpm run server`, `pnpm dev`), the tests use them instead of starting their own.
+
+The browser tests read emailed passcodes and links from the test server (`GET /dev/last-email?to=`), and use a virtual passkey device, so no real email or fingerprint is needed. Each test uses its own email address, so they can run in parallel.
 
 ## Publishing
 
-From the `ae` folder only:
-
-```bash
-cd ae
-pnpm login
-pnpm publish
-```
-
-The root `README.md` is copied into the package before publishing, so the npm page matches GitHub.
+Follow the [release checklist](releasing.md).

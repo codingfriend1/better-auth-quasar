@@ -1,8 +1,8 @@
 {
-  "name": "better-auth-quasar",
+  "name": "quasar-app-extension",
   "version": "0.0.1",
   "private": true,
-  "description": "Sign-in/up flow and Account Management components integrated with Better Auth and Pinia as a Quasar extension.",
+  "description": "A Quasar App Extension Project",
   "author": "Jon Paul Miles <codingfriend1@gmail.com>",
   "type": "module",
   "scripts": {
@@ -13,18 +13,22 @@
     "invoke": "pnpm --filter playground invoke",
     "cycle": "pnpm --filter playground cycle",
     "postinstall": "pnpm --filter playground prepare",
-    "server": "pnpm --filter playground server"
+    "server": "pnpm --filter playground server",
+    "test": "vitest run && playwright test",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "oxfmt": "^0.x",
     "oxlint": "^1.x",
     "oxlint-tsgolint": "^7.0.2001",
     "typescript": "^6.0.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.3"
   },
   "engines": {
     "node": ">= 26 || ^24 || ^22.12"
   },
-  "license": "MIT",
-  "productName": "Better Auth Quasar"
+  "productName": "Quasar App Extension"
 }

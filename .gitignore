@@ -23,3 +23,7 @@ yarn-error.log*
 /playground/src-capacitor/www
 /playground/src-capacitor/node_modules
 ae/LICENSE
+
+# Test output
+/test-results
+/playwright-report

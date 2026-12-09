@@ -18,7 +18,9 @@ Everything is also available from a Pinia store, so you can build your own scree
 - **Pinia store.** `user`, `isAuthenticated`, `hasRole()` and one plain-named action for every step.
 - **Route guards.** Protect pages with `meta: { requiresAuth: true }` or `meta: { roles: ["admin"] }`.
 - **JWTs.** `getToken()` gives you a token for calling your own APIs.
-- **Looks at home.** Uses your Quasar brand colors and dark mode. Every word can be changed or translated.
+- **Looks at home.** Uses your Quasar brand colors and dark mode. One `ui` option switches between Quasar's field styles, rounded or square corners, and a dense size. Every word can be changed or translated.
+- **Customizable at every level.** Slots for your logo, terms and account sections, or build your own layout from the separate screens with `useSignInFlow()`.
+- **Tested.** Unit tests and browser tests for every flow, including passkeys, run on every change.
 - **SPA and SSR.**
 - **Careful about security.** Never reveals which emails have accounts, blocks redirects to other sites, and asks for a fresh sign-in before sensitive changes.
 
@@ -82,12 +84,14 @@ That's it. Visit any page with `requiresAuth` and you'll be sent to sign in firs
 | [Components](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/components.md)           | `<BetterAuthLogin>` and `<BetterAuthAccount>`                   |
 | [Store](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/store.md)                     | `useBetterAuthStore()`: state, actions and errors               |
 | [Protecting pages](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/route-guards.md)   | `requiresAuth`, `roles`, and custom guards                      |
-| [Customizing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/customizing.md)         | Colors, sizes, text and translations                            |
+| [Customizing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/customizing.md)         | The `ui` option, slots, colors, text and translations           |
+| [Building blocks](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/building-blocks.md) | Your own layout from the separate screens and sections          |
 | [JWTs](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/jwt.md)                        | Calling your own APIs with a token                              |
 | [SSR](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/ssr.md)                         | Server-side rendering                                           |
 | [Security](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/security.md)               | What's protected and how                                        |
 | [Troubleshooting](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/troubleshooting.md) | Common problems and fixes                                       |
-| [Contributing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/contributing.md)       | Working on the extension itself                                 |
+| [Contributing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/contributing.md)       | Working on the extension itself, and running the tests          |
+| [Releasing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/releasing.md)             | The checklist for publishing a new version                      |
 
 ## Requirements
 

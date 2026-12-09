@@ -1,19 +1,24 @@
 <template>
-  <section class="ba-view" :aria-labelledby="headingId">
+  <section
+    :class="['ba-view', ownRootClass]"
+    :style="ownRootStyle"
+    :aria-labelledby="headingId"
+  >
     <header class="ba-view__header">
-      <h1 :id="headingId" ref="heading" class="ba-view__title" tabindex="-1">{{
-        title
-      }}</h1>
+      <component
+        :is="`h${level ?? 1}`"
+        :id="headingId"
+        ref="heading"
+        class="ba-view__title"
+        tabindex="-1"
+      >
+        {{ title }}
+      </component>
       <p v-if="body" class="ba-view__body">{{ body }}</p>
       <slot name="header" />
     </header>
 
-    <div v-if="error" class="ba-alert ba-alert--error" role="alert">{{
-      error.message
-    }}</div>
-    <div v-else-if="notice" class="ba-alert ba-alert--notice" role="status">{{
-      notice
-    }}</div>
+    <AuthAlert :error="error" :notice="notice" />
 
     <slot />
 
@@ -27,6 +32,8 @@
 import { onMounted, useId, useTemplateRef } from "vue";
 
 import type { AuthError } from "../errors";
+import AuthAlert from "./AuthAlert.vue";
+import { useUi } from "./use-ui";
 import "./auth.css";
 
 const props = defineProps<{
@@ -34,10 +41,13 @@ const props = defineProps<{
   body?: string | undefined;
   error?: AuthError | null | undefined;
   notice?: string | null | undefined;
+  /** Heading level of the title. Default: 1. */
+  level?: 1 | 2 | 3 | undefined;
   /** Move keyboard and screen reader focus to the title when shown. Default: true. */
   focusTitle?: boolean | undefined;
 }>();
 
+const { ownRootClass, ownRootStyle } = useUi();
 const headingId = useId();
 const heading = useTemplateRef<HTMLElement>("heading");
 

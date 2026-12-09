@@ -2,13 +2,50 @@
 
 The components are designed to fit into any Quasar app without changes. When you want them to look or read differently, start at the top of this page and go only as far as you need.
 
+- [The `ui` option](#the-ui-option)
 - [Colors and dark mode](#colors-and-dark-mode)
 - [Sizes, spacing and shapes](#sizes-spacing-and-shapes)
 - [Changing the text](#changing-the-text)
 - [Translating](#translating)
-- [Building your own screens](#building-your-own-screens)
+- [Adding your logo, terms and sections](#adding-your-logo-terms-and-sections)
+- [Building your own layout](#building-your-own-layout)
 - [All text keys](#all-text-keys)
 - [Error messages](#error-messages)
+
+## The `ui` option
+
+The quickest way to match your app. It uses Quasar's own field and button styles, so the forms look like the rest of your Quasar app.
+
+![The same sign-in screen in four looks](images/looks.png)
+
+Set it once for every component:
+
+```ts
+// src/boot/better-auth.ts
+export default defineBetterAuth({
+  ui: {
+    inputStyle: "filled", // "outlined" | "filled" | "standout" | "underlined" | "borderless"
+    shape: "rounded", // "default" | "rounded" | "square"
+    dense: false, // smaller fields and buttons
+    color: "secondary" // any Quasar brand color
+  }
+});
+```
+
+Or for one component, with the `ui` prop. It only overrides what it sets:
+
+```vue
+<BetterAuthLogin :ui="{ shape: 'square', dense: true }" />
+```
+
+| Setting      | Default      | What it changes                                                                                |
+| ------------ | ------------ | ---------------------------------------------------------------------------------------------- |
+| `inputStyle` | `"outlined"` | Text fields, the same as QInput's `outlined`, `filled`, `standout`… The passcode field follows |
+| `shape`      | `"default"`  | Corners of fields, buttons and boxes. `rounded` gives pill-shaped buttons                      |
+| `dense`      | `false`      | Smaller fields and buttons, and less space between them                                        |
+| `color`      | `"primary"`  | Buttons, links, focus rings and the passcode cursor                                            |
+
+Try every combination on the playground's **examples** page (`pnpm dev`, then open `/examples`).
 
 ## Colors and dark mode
 
@@ -41,15 +78,17 @@ Override these CSS variables in `src/css/app.scss`:
 }
 ```
 
-| Variable       | Default                 | What it controls                 |
-| -------------- | ----------------------- | -------------------------------- |
-| `--ba-width`   | `380px`                 | Maximum width of the forms       |
-| `--ba-radius`  | `10px`                  | Corner radius                    |
-| `--ba-gap`     | `16px`                  | Space between parts of a screen  |
-| `--ba-text`    | near black / near white | Main text color                  |
-| `--ba-muted`   | 60% text color          | Descriptions and secondary text  |
-| `--ba-border`  | 14% text color          | Borders and dividers             |
-| `--ba-surface` | 3.5% text color         | Background of the passcode field |
+| Variable             | Default                 | What it controls                  |
+| -------------------- | ----------------------- | --------------------------------- |
+| `--ba-width`         | `380px`                 | Maximum width of the forms        |
+| `--ba-radius`        | `10px`                  | Corner radius of fields and boxes |
+| `--ba-button-radius` | same as `--ba-radius`   | Corner radius of buttons          |
+| `--ba-accent`        | the `ui.color` color    | Passcode field focus and cursor   |
+| `--ba-gap`           | `16px`                  | Space between parts of a screen   |
+| `--ba-text`          | near black / near white | Main text color                   |
+| `--ba-muted`         | 60% text color          | Descriptions and secondary text   |
+| `--ba-border`        | 14% text color          | Borders and dividers              |
+| `--ba-surface`       | 3.5% text color         | Background of the passcode field  |
 
 Set them separately for dark mode:
 
@@ -115,9 +154,43 @@ Any key you leave out stays in English. `defaultMessages` is exported if you wan
 import { defaultMessages } from "quasar-app-extension-better-auth-quasar";
 ```
 
-## Building your own screens
+## Adding your logo, terms and sections
 
-When the look needs to be completely different, build your own screens with the [store](store.md). It has every action the components use, returns user-ready error messages, and `auth.text(key)` gives you the same wording. See [the custom form example](store.md#examples).
+Slots add your own content without rebuilding anything:
+
+```vue
+<BetterAuthLogin>
+  <!-- Above every screen; stays put while the screens change -->
+  <template #header>
+    <img src="~assets/logo.svg" alt="Acme" width="40" height="40" class="q-mb-lg" />
+  </template>
+
+  <!-- On "Create your account", above the button -->
+  <template #terms>
+    <p class="text-caption text-grey-7 q-my-none">
+      By creating an account you agree to our <a href="/terms">terms</a>.
+    </p>
+  </template>
+</BetterAuthLogin>
+```
+
+```vue
+<BetterAuthAccount>
+  <template #after-sections>
+    <AccountSection title="Email updates" body="Choose which emails you'd like to get.">
+      <q-toggle v-model="news" label="Product news" />
+    </AccountSection>
+  </template>
+</BetterAuthAccount>
+```
+
+Every slot is listed in [Components](components.md).
+
+## Building your own layout
+
+When the layout itself needs to be different, such as a two-column card, a step indicator, or screens in a different order, put the same screens in your own template with `useSignInFlow()`. See [Building blocks](building-blocks.md).
+
+For something completely your own, every action is also on the [store](store.md), with user-ready error messages, and `auth.text(key)` gives you the same wording.
 
 ## All text keys
 

@@ -32,6 +32,9 @@ export interface BetterAuthQuasarOptions {
    */
   jwt?: boolean;
 
+  /** How the components look. Can also be set per component with the `ui` prop. */
+  ui?: UiOptions;
+
   /** Number of digits in the emailed passcode. Must match the server. Default: 6. */
   passcodeLength?: number;
 
@@ -72,6 +75,32 @@ export interface BetterAuthQuasarOptions {
   messages?: Partial<Record<string, string>>;
 }
 
+/** Visual settings that map to Quasar's own component styles. */
+export interface UiOptions {
+  /** Style of text fields, like Quasar's QInput. Default: "outlined". */
+  inputStyle?: "outlined" | "filled" | "standout" | "underlined" | "borderless";
+  /** Corners of buttons and fields. Default: "default" (slightly rounded). */
+  shape?: "default" | "rounded" | "square";
+  /** Smaller fields and buttons, for tight spaces. Default: false. */
+  dense?: boolean;
+  /** Quasar color name for buttons and links, e.g. "primary", "secondary", "teal". Default: "primary". */
+  color?: string;
+}
+
+export type ResolvedUi = Required<UiOptions>;
+
+export function resolveUi(
+  ui: UiOptions | undefined,
+  base?: ResolvedUi
+): ResolvedUi {
+  return {
+    inputStyle: ui?.inputStyle ?? base?.inputStyle ?? "outlined",
+    shape: ui?.shape ?? base?.shape ?? "default",
+    dense: ui?.dense ?? base?.dense ?? false,
+    color: ui?.color ?? base?.color ?? "primary"
+  };
+}
+
 /** The user fields the extension relies on. Your server can add more. */
 export interface AuthUser {
   id: string;
@@ -99,6 +128,7 @@ export function resolveOptions(options: BetterAuthQuasarOptions) {
       socialProviders: options.signInMethods?.socialProviders ?? []
     },
     passcodeLength: options.passcodeLength ?? 6,
+    ui: resolveUi(options.ui),
     jwt: options.jwt ?? false,
     routes: {
       signIn,

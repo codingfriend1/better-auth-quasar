@@ -11,7 +11,11 @@ export default defineConfig({
     "/playground/.quasar/",
     "/playground/src-cordova/",
     "/playground/src-capacitor/",
-    "/playground/src/router/typed-router.d.ts"
+    "/playground/src/router/typed-router.d.ts",
+    // The original UX spec, kept exactly as written
+    "/authentication-flow.md",
+    "/test-results/",
+    "/playwright-report/"
   ],
 
   printWidth: 80,

@@ -2,21 +2,18 @@
   <AuthView
     :title="auth.text('passcode.title')"
     :body="auth.text('passcode.body')"
-    :error="action.error.value"
-    :notice="action.notice.value"
+    :error="action.error.value ?? flow?.error"
+    :notice="action.notice.value ?? flow?.notice"
+    :level="level"
     :focus-title="false"
   >
     <template #header>
       <div class="ba-email">
-        <span>{{ email }}</span>
+        <span>{{ shownEmail }}</span>
         <q-btn
-          flat
-          dense
-          no-caps
-          color="primary"
-          class="ba-link"
+          v-bind="buttonProps('link')"
           :label="auth.text('passcode.changeEmail')"
-          @click="emit('back')"
+          @click="back"
         />
       </div>
     </template>
@@ -43,20 +40,14 @@
 
       <q-btn
         type="submit"
-        unelevated
-        no-caps
-        color="primary"
-        class="ba-button"
+        v-bind="buttonProps('main')"
         :label="auth.text('passcode.submit')"
         :loading="action.busy.value === 'verify'"
         :disable="code.length < length"
       />
 
       <q-btn
-        outline
-        no-caps
-        color="primary"
-        class="ba-button"
+        v-bind="buttonProps('secondary')"
         :label="
           cooldown > 0
             ? auth.text('passcode.resendIn', { seconds: cooldown })
@@ -68,8 +59,15 @@
       />
     </form>
 
-    <template #footer>
-      <slot name="footer" />
+    <template v-if="$slots.footer || offerLink" #footer>
+      <slot name="footer">
+        <q-btn
+          v-bind="buttonProps('link')"
+          :label="auth.text('passcode.useLink')"
+          :loading="flow?.busy === 'link'"
+          @click="flow?.sendLink()"
+        />
+      </slot>
     </template>
   </AuthView>
 </template>
@@ -77,6 +75,7 @@
 <script setup lang="ts">
 import { QBtn } from "quasar";
 import {
+  computed,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -89,21 +88,40 @@ import type { AuthResult } from "../errors";
 import { useBetterAuthStore } from "../store";
 import AuthView from "./AuthView.vue";
 import { useAuthAction } from "./use-auth-action";
+import { useSignInFlowFromParent } from "./use-sign-in-flow";
+import { useUi } from "./use-ui";
 
+/**
+ * Inside <BetterAuthLogin> or useSignInFlow() it needs no props.
+ * Elsewhere, pass `email`, `verify` and `resend` to confirm any emailed passcode.
+ */
 const props = defineProps<{
-  email: string;
+  /** The address the passcode was sent to. */
+  email?: string | undefined;
   /** Checks the code. Resolve with an error to show it and let the user retry. */
-  verify: (code: string) => Promise<AuthResult>;
+  verify?: ((code: string) => Promise<AuthResult>) | undefined;
   /** Sends a new code. */
-  resend: () => Promise<AuthResult>;
+  resend?: (() => Promise<AuthResult>) | undefined;
+  /** Heading level of the title. Default: 1. */
+  level?: 1 | 2 | 3 | undefined;
 }>();
 
-const emit = defineEmits<{ back: [] }>();
+const emit = defineEmits<{
+  /** "Use a different email" was clicked. */
+  back: [];
+}>();
+
+defineSlots<{
+  /** Below the form. In the sign-in flow it holds "Email me a sign-in link instead". */
+  footer?: () => unknown;
+}>();
 
 /** Seconds to wait before another code can be sent. Protects the inbox and the rate limit. */
 const RESEND_COOLDOWN = 30;
 
 const auth = useBetterAuthStore();
+const flow = props.verify ? null : useSignInFlowFromParent("PasscodeScreen");
+const { buttonProps } = useUi();
 const action = useAuthAction();
 const length = auth.options.passcodeLength;
 const inputId = useId();
@@ -111,6 +129,16 @@ const input = useTemplateRef<HTMLInputElement>("input");
 const code = shallowRef("");
 const cooldown = shallowRef(RESEND_COOLDOWN);
 let timer: ReturnType<typeof setInterval> | undefined;
+
+const shownEmail = computed(() => props.email ?? flow?.email ?? "");
+const offerLink = computed(
+  () => flow !== null && auth.options.signInMethods.magicLink
+);
+
+function back() {
+  if (flow) flow.back();
+  else emit("back");
+}
 
 function startCooldown() {
   cooldown.value = RESEND_COOLDOWN;
@@ -125,12 +153,14 @@ function startCooldown() {
 function onInput() {
   code.value = code.value.replace(/\D/g, "").slice(0, length);
   if (action.error.value) action.clear();
+  if (flow?.error) flow.error = null;
   if (code.value.length === length) void submit();
 }
 
 async function submit() {
   if (code.value.length < length) return;
-  const result = await action.run("verify", () => props.verify(code.value));
+  const verify = props.verify ?? flow!.verifyCode;
+  const result = await action.run("verify", () => verify(code.value));
   if (result?.error) {
     code.value = "";
     await nextTick();
@@ -139,7 +169,8 @@ async function submit() {
 }
 
 async function resendCode() {
-  const result = await action.run("resend", props.resend);
+  const resend = props.resend ?? flow!.resendCode;
+  const result = await action.run("resend", resend);
   if (result && !result.error) {
     action.notice.value = auth.text("passcode.resent");
     code.value = "";

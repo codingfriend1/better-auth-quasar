@@ -39,6 +39,7 @@ declare module 'vue-router/auto-routes' {
       | '//(index)'
       | '//account'
       | '//admin'
+      | '//examples'
     >,
     '//(index)': RouteRecordInfo<
       '//(index)',
@@ -57,6 +58,13 @@ declare module 'vue-router/auto-routes' {
     '//admin': RouteRecordInfo<
       '//admin',
       '/admin',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//examples': RouteRecordInfo<
+      '//examples',
+      '/examples',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -101,6 +109,7 @@ declare module 'vue-router/auto-routes' {
         | '//(index)'
         | '//account'
         | '//admin'
+        | '//examples'
       views:
         | 'default'
       pathParamNames:
@@ -125,6 +134,14 @@ declare module 'vue-router/auto-routes' {
     'src/pages/index/admin.vue': {
       routes:
         | '//admin'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/examples.vue': {
+      routes:
+        | '//examples'
       views:
         | never
       pathParamNames:

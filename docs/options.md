@@ -20,6 +20,7 @@ export default defineBetterAuth({
 - [`passcodeLength`](#passcodelength)
 - [`onDataExportRequest`](#ondataexportrequest)
 - [`messages`](#messages)
+- [`ui`](#ui)
 - [Full example](#full-example)
 
 ## `baseURL`
@@ -153,6 +154,27 @@ messages: {
   INVALID_OTP: "That code didn't work. Try again or get a new one."
 }
 ```
+
+## `ui`
+
+How the components look, using Quasar's own field and button styles. Applies to every component; a component's `ui` prop overrides it for that one.
+
+| Setting      | Type                                                                   | Default      | What it does                                                          |
+| ------------ | ---------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------- |
+| `inputStyle` | `"outlined" \| "filled" \| "standout" \| "underlined" \| "borderless"` | `"outlined"` | Style of text fields, like QInput's props. The passcode field follows |
+| `shape`      | `"default" \| "rounded" \| "square"`                                   | `"default"`  | Corners: slightly rounded, pill-shaped buttons, or square             |
+| `dense`      | `boolean`                                                              | `false`      | Smaller fields and buttons, for tight spaces                          |
+| `color`      | `string`                                                               | `"primary"`  | Quasar brand color for buttons, links and focus rings                 |
+
+```ts
+ui: {
+  inputStyle: "filled",
+  shape: "rounded",
+  color: "secondary"
+}
+```
+
+See [Customizing](customizing.md#the-ui-option) for pictures of each and more ways to change the look.
 
 ## Full example
 

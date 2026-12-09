@@ -25,7 +25,11 @@ const db: Record<string, Record<string, unknown>[]> = {
   jwks: []
 };
 
+/** Every "sent" email, newest last. Read by the automated tests through /dev/last-email. */
+const outbox: { to: string; subject: string; body: string }[] = [];
+
 function printEmail(to: string, subject: string, body: string) {
+  outbox.push({ to: to.toLowerCase(), subject, body });
   console.log(`\n✉️  To: ${to}\n   ${subject}\n   ${body}\n`);
 }
 
@@ -101,6 +105,16 @@ createServer((req, res) => {
     // Playground helper: makes every user an admin, to try role-protected pages
     for (const user of db.user!) user.role = "admin";
     res.writeHead(200).end("ok");
+    return;
+  }
+  if (req.url?.startsWith("/dev/last-email") && req.method === "GET") {
+    // Test helper: the newest email sent to ?to=address, as JSON
+    const to = new URL(req.url, "http://localhost").searchParams
+      .get("to")
+      ?.toLowerCase();
+    const email = outbox.findLast(e => e.to === to);
+    res.writeHead(email ? 200 : 404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(email ?? null));
     return;
   }
   void handleAuth(req, res);

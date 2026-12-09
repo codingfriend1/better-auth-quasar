@@ -1,0 +1,197 @@
+<template>
+  <q-page padding class="q-py-lg">
+    <div class="examples">
+      <h1 class="text-h5 q-mt-none">Customizing examples</h1>
+      <p class="text-grey-8">
+        Each tab is a working example from the docs. Sign-ins here stay on this
+        page.
+      </p>
+
+      <q-tabs
+        v-model="tab"
+        dense
+        no-caps
+        align="left"
+        active-color="primary"
+        class="q-mb-lg"
+      >
+        <q-tab name="themed" label="Themed with ui and slots" />
+        <q-tab name="dialog" label="In a dialog" />
+        <q-tab name="custom" label="Your own layout" />
+        <q-tab name="account" label="Account with your own section" />
+        <q-tab name="looks" label="Try the ui option" />
+      </q-tabs>
+
+      <q-tab-panels v-model="tab" animated>
+        <q-tab-panel name="themed">
+          <BetterAuthLogin
+            :redirect="false"
+            :ui="{ inputStyle: 'filled', shape: 'rounded', color: 'secondary' }"
+            @signed-in="signedIn"
+          >
+            <template #header>
+              <div class="logo">
+                <q-icon name="sticky_note_2" size="32px" color="secondary" />
+                <span>Acme Notes</span>
+              </div>
+            </template>
+            <template #terms>
+              <p class="text-caption text-grey-7 q-my-none">
+                By creating an account you agree to our
+                <a href="#">terms</a> and <a href="#">privacy policy</a>.
+              </p>
+            </template>
+          </BetterAuthLogin>
+        </q-tab-panel>
+
+        <q-tab-panel name="dialog" class="text-center">
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            label="Sign in"
+            @click="dialogOpen = true"
+          />
+          <q-dialog v-model="dialogOpen">
+            <q-card class="q-pa-lg" style="width: 440px; max-width: 100%">
+              <BetterAuthLogin :redirect="false" @signed-in="dialogSignedIn" />
+            </q-card>
+          </q-dialog>
+        </q-tab-panel>
+
+        <q-tab-panel name="custom">
+          <CustomSignIn />
+        </q-tab-panel>
+
+        <q-tab-panel name="account">
+          <BetterAuthAccount
+            v-if="auth.isAuthenticated"
+            :ui="{ shape: 'square', dense: true }"
+          >
+            <template #after-sections>
+              <AccountSection
+                title="Email updates"
+                body="Choose which emails you'd like to get from us."
+                :notice="saved ? 'Saved.' : null"
+              >
+                <q-toggle
+                  v-model="productNews"
+                  label="Product news"
+                  @update:model-value="saved = true"
+                />
+              </AccountSection>
+            </template>
+          </BetterAuthAccount>
+          <p v-else class="text-center">Sign in first to see this example.</p>
+        </q-tab-panel>
+        <q-tab-panel name="looks">
+          <div class="looks-controls">
+            <q-select
+              v-model="look.inputStyle"
+              :options="inputStyles"
+              label="inputStyle"
+              dense
+              outlined
+            />
+            <q-select
+              v-model="look.shape"
+              :options="shapes"
+              label="shape"
+              dense
+              outlined
+            />
+            <q-select
+              v-model="look.color"
+              :options="colors"
+              label="color"
+              dense
+              outlined
+            />
+            <q-toggle v-model="look.dense" label="dense" />
+          </div>
+          <code class="looks-code">:ui="{{ JSON.stringify(look) }}"</code>
+          <BetterAuthLogin
+            :redirect="false"
+            :ui="look"
+            class="q-mt-lg"
+            @signed-in="signedIn"
+          />
+        </q-tab-panel>
+      </q-tab-panels>
+    </div>
+  </q-page>
+</template>
+
+<script setup lang="ts">
+import {
+  AccountSection,
+  useBetterAuthStore,
+  type UiOptions
+} from "quasar-app-extension-better-auth-quasar";
+import { useQuasar } from "quasar";
+import { reactive, shallowRef } from "vue";
+
+import CustomSignIn from "@/components/examples/CustomSignIn.vue";
+
+const $q = useQuasar();
+const auth = useBetterAuthStore();
+const tab = shallowRef("themed");
+const dialogOpen = shallowRef(false);
+const productNews = shallowRef(true);
+const saved = shallowRef(false);
+
+const look = reactive<Required<UiOptions>>({
+  inputStyle: "outlined",
+  shape: "default",
+  dense: false,
+  color: "primary"
+});
+const inputStyles = [
+  "outlined",
+  "filled",
+  "standout",
+  "underlined",
+  "borderless"
+];
+const shapes = ["default", "rounded", "square"];
+const colors = ["primary", "secondary", "accent", "dark"];
+
+function signedIn() {
+  $q.notify({ type: "positive", message: "Signed in." });
+}
+
+function dialogSignedIn() {
+  dialogOpen.value = false;
+  signedIn();
+}
+</script>
+
+<style scoped>
+.examples {
+  max-width: 820px;
+  margin-inline: auto;
+}
+
+.looks-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: center;
+}
+
+.looks-code {
+  display: block;
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  color: #555;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+</style>
