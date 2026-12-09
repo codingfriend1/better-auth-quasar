@@ -1,6 +1,6 @@
 {
   "name": "quasar-app-extension-better-auth-quasar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Passkey, passcode and magic link sign-in for Quasar, powered by Better Auth, with a Pinia store and route guards",
   "keywords": [
     "auth",
