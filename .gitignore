@@ -27,3 +27,7 @@ ae/LICENSE
 # Test output
 /test-results
 /playwright-report
+
+# Built App Extension scripts
+/ae/dist
+/ae/*.tgz

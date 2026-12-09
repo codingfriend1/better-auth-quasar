@@ -14,10 +14,10 @@ Thanks for helping improve the extension. This page covers working on its code.
 ```
 ae/                         the extension (published to npm)
   src/
-    index.ts                runs on every dev/build: loads the boot files
+    index.ts                runs on every dev/build: loads the boot files, sets up Vite
     install.ts              runs on `quasar ext add`: creates src/boot/better-auth.ts
-    prompts.ts              the questions asked on install
     uninstall.ts
+                            (these three are compiled to ae/dist/ as JavaScript: `pnpm --filter quasar-app-extension-better-auth-quasar build`)
     templates/              files copied into the app on install (boot file, Pinia setup)
     runtime/                code that runs in the app
       index.ts              everything users can import

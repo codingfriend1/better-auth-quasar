@@ -89,7 +89,7 @@ export default defineBetterAuth({
 
 ```ts
 // src/boot/guards.ts
-import { defineBoot } from "#q-app";
+import { defineBoot } from "#q-app"; // Quasar CLI 2: "#q-app/wrappers"
 import { useBetterAuthStore } from "quasar-app-extension-better-auth-quasar";
 
 export default defineBoot(({ router }) => {

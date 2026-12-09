@@ -52,7 +52,7 @@ Add the token to every request in one place:
 
 ```ts
 // src/boot/axios.ts
-import { defineBoot } from "#q-app";
+import { defineBoot } from "#q-app"; // Quasar CLI 2: "#q-app/wrappers"
 import axios from "axios";
 import { useBetterAuthStore } from "quasar-app-extension-better-auth-quasar";
 

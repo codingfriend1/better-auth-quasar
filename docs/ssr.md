@@ -16,10 +16,9 @@ export default defineBetterAuth({
 Your app also needs Quasar's Pinia file, `src/stores/index.ts`. The extension creates it on install if it's missing:
 
 ```ts
-import { defineStore } from "#q-app";
 import { createPinia } from "pinia";
 
-export default defineStore(() => createPinia());
+export default () => createPinia();
 ```
 
 With it, Quasar gives every request its own store. The extension refuses to start in SSR without it, so one visitor's session can never be shown to another.

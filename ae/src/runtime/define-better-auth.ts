@@ -1,5 +1,6 @@
-import { defineBoot } from "#q-app";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
+import type { App } from "vue";
+import type { Router } from "vue-router";
 
 import { installRouteGuards } from "./guards";
 import { resolveOptions, type BetterAuthQuasarOptions } from "./options";
@@ -27,11 +28,8 @@ import { betterAuthContextKey, useBetterAuthStore } from "./store";
 export function defineBetterAuth(userOptions: BetterAuthQuasarOptions = {}) {
   const options = resolveOptions(userOptions);
 
-  return defineBoot(async params => {
-    // `store` and `ssrContext` only exist when the app uses Pinia or SSR
-    const { app, router, store, ssrContext } = params as typeof params &
-      OptionalBootParams;
-
+  // A plain boot function (no Quasar import), so it works with every Quasar CLI version
+  return async ({ app, router, store, ssrContext }: BootParams) => {
     const pinia = choosePinia(app, store, Boolean(ssrContext));
 
     app.provide(betterAuthContextKey, {
@@ -52,33 +50,31 @@ export function defineBetterAuth(userOptions: BetterAuthQuasarOptions = {}) {
       // Reuse the session the server sent, if any
       auth.hydrate();
     }
-  });
+  };
 }
 
-interface OptionalBootParams {
+/** What Quasar passes to a boot file. `store` and `ssrContext` only exist with Pinia or SSR. */
+interface BootParams {
+  app: App;
+  router: Router;
   store?: unknown;
   ssrContext?: {
     req: { headers: Record<string, string | string[] | undefined> };
   } | null;
 }
 
-interface AppLike {
-  use: (plugin: Pinia) => unknown;
-  config: { globalProperties: { $pinia?: Pinia } };
-}
-
 /**
  * Uses the app's Pinia. Never falls back to a shared Pinia on the server,
  * because that would let one visitor's session show up for another.
  */
-function choosePinia(app: AppLike, store: unknown, isServer: boolean): Pinia {
+function choosePinia(app: App, store: unknown, isServer: boolean): Pinia {
   if (store) return store as Pinia;
   const installed = app.config.globalProperties.$pinia;
   if (installed) return installed;
   if (isServer) {
     throw new Error(
-      "[better-auth-quasar] SSR needs Quasar's Pinia setup. Create src/stores/index.ts that exports " +
-        "defineStore(() => createPinia()) from '#q-app' (`quasar ext invoke better-auth-quasar` does it for you)."
+      "[better-auth-quasar] SSR needs Quasar's Pinia setup. Create src/stores/index.ts with " +
+        "`export default () => createPinia()` (`quasar ext invoke better-auth-quasar` does it for you)."
     );
   }
   const pinia = createPinia();

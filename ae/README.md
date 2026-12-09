@@ -26,13 +26,13 @@ Everything is also available from a Pinia store, so you can build your own scree
 
 ## Quick start
 
-**1. Install the extension** in your Quasar app (Quasar CLI with Vite):
+**1. Install the extension** in your Quasar app (Quasar CLI with Vite, `@quasar/app-vite` 2 or 3):
 
 ```bash
 quasar ext add better-auth-quasar
 ```
 
-It asks where your Better Auth server runs, then creates `src/boot/better-auth.ts`.
+It creates `src/boot/better-auth.ts`. Set `baseURL` there to your Better Auth server's address.
 
 **2. Add a sign-in page.** Create `src/pages/SignInPage.vue`:
 
@@ -95,7 +95,7 @@ That's it. Visit any page with `requiresAuth` and you'll be sent to sign in firs
 
 ## Requirements
 
-- Quasar 2 with `@quasar/app-vite` 3.5 or newer
+- Quasar 2 with Quasar CLI with Vite (`@quasar/app-vite` 2 or 3)
 - Vue 3.5, Pinia 3 or 4, Vue Router 4 or 5
 - A Better Auth server, version 1.7 or newer
 

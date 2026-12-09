@@ -1,0 +1,15 @@
+{
+  // Compiles the App Extension scripts (index, install, uninstall) to dist/ as
+  // plain JavaScript. Quasar CLI 2 only loads .js scripts; Quasar CLI 3 prefers dist/ too.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "module": "esnext",
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": ["src/index.ts", "src/install.ts", "src/uninstall.ts"],
+  "exclude": []
+}

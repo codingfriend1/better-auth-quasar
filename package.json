@@ -12,7 +12,7 @@
     "dev": "pnpm --filter playground dev",
     "invoke": "pnpm --filter playground invoke",
     "cycle": "pnpm --filter playground cycle",
-    "postinstall": "pnpm --filter playground prepare",
+    "postinstall": "pnpm --filter quasar-app-extension-better-auth-quasar build && pnpm --filter playground prepare",
     "server": "pnpm --filter playground server",
     "test": "vitest run && playwright test",
     "test:unit": "vitest run",

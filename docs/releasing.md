@@ -27,6 +27,21 @@ Then try it by hand in the playground (`pnpm run server` and `pnpm dev`):
 - [ ] The `/examples` page: every tab works
 - [ ] A phone-sized window: nothing overflows
 
+Then try the real package, the way users get it:
+
+```bash
+cd ae && pnpm pack        # builds dist/ and makes quasar-app-extension-better-auth-quasar-x.y.z.tgz
+```
+
+In a fresh Quasar app (try both `@quasar/app-vite` 2 and 3 when you can):
+
+```bash
+npm install /path/to/quasar-app-extension-better-auth-quasar-x.y.z.tgz
+quasar ext invoke better-auth-quasar
+quasar dev                # sign in once
+quasar build
+```
+
 ## 3. Choose the version
 
 Follow [semantic versioning](https://semver.org):
@@ -55,9 +70,11 @@ git push && git push --tags
 
 ## 5. Publish
 
+Always publish with **pnpm**, not npm: pnpm builds `dist/` first and fills in the workspace's `catalog:` versions.
+
 ```bash
 cd ae
-pnpm publish --dry-run   # check the file list: src/, README.md, LICENSE, package.json
+pnpm publish --dry-run   # check the file list: dist/, src/, README.md, LICENSE, package.json
 pnpm publish
 ```
 

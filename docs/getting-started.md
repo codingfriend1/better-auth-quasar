@@ -24,11 +24,9 @@ In your Quasar app folder:
 quasar ext add better-auth-quasar
 ```
 
-You'll be asked one question: where your Better Auth server runs. For local development, `http://localhost:3000` is a common choice.
+Works with Quasar CLI with Vite (`@quasar/app-vite` 2 or 3). The extension:
 
-The extension then:
-
-- creates `src/boot/better-auth.ts` with your settings,
+- creates `src/boot/better-auth.ts` for your settings, pointing at `http://localhost:3000` until you change it,
 - loads that file automatically (you don't need to add it to `quasar.config`),
 - adds Pinia and `src/stores/index.ts` if your app doesn't have them yet,
 - makes `<BetterAuthLogin>` and `<BetterAuthAccount>` available in every page.
