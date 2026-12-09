@@ -1,0 +1,10 @@
+{
+  // Quasar apps type-check without `strict` unless they turn it on, and they
+  // check this package's source too. This makes sure it passes there as well.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "exactOptionalPropertyTypes": false,
+    "noUncheckedIndexedAccess": false
+  }
+}
