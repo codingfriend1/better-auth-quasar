@@ -138,6 +138,21 @@ const emit = defineEmits<{ "signed-in": [] }>();
   padding: 40px 32px;
 }
 
+/*
+ * The filled field rounds only its top corners, so the button below it rounds
+ * only its bottom corners and sits flush against it: one joined shape.
+ * Applies to the email and passcode screens; on sign-up the terms sit between them.
+ */
+.crumb__form :deep(.ba-input + .ba-button.q-btn),
+.crumb__form :deep(.ba-passcode + .ba-button.q-btn) {
+  margin-top: -12px; /* cancels the form's gap */
+  border-radius: 0 0 28px 28px;
+}
+
+.crumb__form :deep(.ba-passcode) {
+  border-radius: 28px 28px 0 0;
+}
+
 .crumb__terms {
   margin: 0;
   color: rgba(0, 0, 0, 0.6);
