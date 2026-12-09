@@ -85,9 +85,27 @@ export interface UiOptions {
   dense?: boolean;
   /** Quasar color name for buttons and links, e.g. "primary", "secondary", "teal". Default: "primary". */
   color?: string;
+  /**
+   * Social sign-in buttons: "full" shows "Continue with Google" on each,
+   * "icons" puts logo-only buttons side by side in one row. Default: "full".
+   */
+  socialButtons?: "full" | "icons";
+  /**
+   * Light or dark text and fields, for a dark card on a light page or the other way round.
+   * Default: follows Quasar's Dark plugin.
+   */
+  dark?: boolean;
 }
 
-export type ResolvedUi = Required<UiOptions>;
+export interface ResolvedUi {
+  inputStyle: NonNullable<UiOptions["inputStyle"]>;
+  shape: NonNullable<UiOptions["shape"]>;
+  dense: boolean;
+  color: string;
+  socialButtons: NonNullable<UiOptions["socialButtons"]>;
+  /** null: follow Quasar's Dark plugin. */
+  dark: boolean | null;
+}
 
 export function resolveUi(
   ui: UiOptions | undefined,
@@ -97,7 +115,9 @@ export function resolveUi(
     inputStyle: ui?.inputStyle ?? base?.inputStyle ?? "outlined",
     shape: ui?.shape ?? base?.shape ?? "default",
     dense: ui?.dense ?? base?.dense ?? false,
-    color: ui?.color ?? base?.color ?? "primary"
+    color: ui?.color ?? base?.color ?? "primary",
+    socialButtons: ui?.socialButtons ?? base?.socialButtons ?? "full",
+    dark: ui?.dark ?? base?.dark ?? null
   };
 }
 

@@ -17,7 +17,9 @@ describe("resolveOptions", () => {
       inputStyle: "outlined",
       shape: "default",
       dense: false,
-      color: "primary"
+      color: "primary",
+      socialButtons: "full",
+      dark: null
     });
   });
 
@@ -50,7 +52,9 @@ describe("resolveUi", () => {
       inputStyle: "outlined",
       shape: "rounded",
       dense: true,
-      color: "teal"
+      color: "teal",
+      socialButtons: "full",
+      dark: null
     });
   });
 });

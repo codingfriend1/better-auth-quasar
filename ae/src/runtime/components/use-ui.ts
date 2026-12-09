@@ -66,6 +66,7 @@ function uiHelpers(ui: ComputedRef<ResolvedUi>, standalone: boolean) {
       square: shape === "square",
       dense,
       color: ui.value.color,
+      dark: ui.value.dark ?? undefined,
       class: "ba-input"
     };
   });
@@ -102,7 +103,11 @@ function uiHelpers(ui: ComputedRef<ResolvedUi>, standalone: boolean) {
     "ba-root",
     `ba-root--shape-${ui.value.shape}`,
     `ba-root--field-${ui.value.inputStyle}`,
-    { "ba-root--dense": ui.value.dense }
+    {
+      "ba-root--dense": ui.value.dense,
+      "ba-root--dark": ui.value.dark === true,
+      "ba-root--light": ui.value.dark === false
+    }
   ]);
   const rootStyle = computed(() => ({
     "--ba-accent": `var(--q-${ui.value.color}, var(--q-primary))`

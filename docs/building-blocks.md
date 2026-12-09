@@ -78,24 +78,25 @@ Holds everything about signing in except the markup. Call it once, in the compon
 const flow = useSignInFlow({
   view: "sign-up", // first screen. Default: "sign-in"
   redirect: false, // stay on this page when done. Default: true
+  providers: ["google", "apple"], // social providers here. Default: signInMethods.socialProviders
   onSignedIn: () => console.log("Welcome!") // called when the user is signed in
 });
 ```
 
-`view` and `redirect` also accept a ref or a getter, such as `() => props.view`.
+`view`, `redirect` and `providers` also accept a ref or a getter, such as `() => props.view`.
 
 ### What it holds
 
-| Property       | Type                | What it is                                                              |
-| -------------- | ------------------- | ----------------------------------------------------------------------- |
-| `step`         | `SignInStep`        | The screen to show (see below)                                          |
-| `email`        | `string`            | The email typed on the first screen                                     |
-| `busy`         | `string \| null`    | The action in progress: `"email"`, `"passkey"`, `"link"`, or a provider |
-| `error`        | `AuthError \| null` | The latest error, with a `message` ready to show                        |
-| `notice`       | `string \| null`    | A short confirmation, such as "We sent a new link."                     |
-| `offerPasskey` | `boolean`           | This browser can use passkeys and they're turned on                     |
-| `providers`    | `string[]`          | Social providers from the `signInMethods` option                        |
-| `redirectTo`   | `string`            | Where the user goes when done                                           |
+| Property       | Type                | What it is                                                                           |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `step`         | `SignInStep`        | The screen to show (see below)                                                       |
+| `email`        | `string`            | The email typed on the first screen                                                  |
+| `busy`         | `string \| null`    | The action in progress: `"email"`, `"passkey"`, `"link"`, or a provider              |
+| `error`        | `AuthError \| null` | The latest error, with a `message` ready to show                                     |
+| `notice`       | `string \| null`    | A short confirmation, such as "We sent a new link."                                  |
+| `offerPasskey` | `boolean`           | This browser can use passkeys and they're turned on                                  |
+| `providers`    | `string[]`          | Social providers to show: the `providers` option, or `signInMethods.socialProviders` |
+| `redirectTo`   | `string`            | Where the user goes when done                                                        |
 
 | Step              | Screen               | When                                                      |
 | ----------------- | -------------------- | --------------------------------------------------------- |
@@ -162,7 +163,7 @@ All of them must be inside `<BetterAuthLogin>` or a component that calls `useSig
 | `PasscodeScreen`     | The passcode field, resend with a 30 second wait, "Use a different email" | `footer` (holds the sign-in link button) |
 | `LinkSentScreen`     | "Check your email", resend link                                           |                                          |
 | `PasskeySetupScreen` | "Create passkey" or "Skip for now"                                        |                                          |
-| `ProviderButton`     | One "Continue with Google" button. Prop: `provider`                       |                                          |
+| `ProviderButton`     | One "Continue with Google" button. Props: `provider`, `icon-only`         |                                          |
 
 ### `PasscodeScreen` outside the sign-in flow
 

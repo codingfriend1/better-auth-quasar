@@ -13,7 +13,7 @@ Everything is also available from a Pinia store, so you can build your own scree
 - **Passwordless by default.** Users type their email and get a one-time passcode. New accounts are created the same way.
 - **Passkeys.** Face ID, Touch ID, Windows Hello and security keys. Offered right after the first sign-in.
 - **Magic links.** "Email me a sign-in link instead" for people who'd rather click than type.
-- **Social sign-in.** Google, Microsoft, Apple and GitHub with their logos, plus any other provider Better Auth supports.
+- **Social sign-in.** Google, Microsoft, Apple and GitHub with their logos, as full buttons or a compact row of logos, plus any other provider Better Auth supports.
 - **Account page.** Change email, add, rename and remove passkeys, download data, sign out, delete account.
 - **Pinia store.** `user`, `isAuthenticated`, `hasRole()` and one plain-named action for every step.
 - **Route guards.** Protect pages with `meta: { requiresAuth: true }` or `meta: { roles: ["admin"] }`.

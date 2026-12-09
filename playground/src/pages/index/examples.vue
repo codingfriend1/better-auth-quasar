@@ -15,7 +15,7 @@
         active-color="primary"
         class="q-mb-lg"
       >
-        <q-tab name="themed" label="Themed with ui and slots" />
+        <q-tab name="themes" label="Themes" />
         <q-tab name="dialog" label="In a dialog" />
         <q-tab name="custom" label="Your own layout" />
         <q-tab name="account" label="Account with your own section" />
@@ -23,25 +23,22 @@
       </q-tabs>
 
       <q-tab-panels v-model="tab" animated>
-        <q-tab-panel name="themed">
-          <BetterAuthLogin
-            :redirect="false"
-            :ui="{ inputStyle: 'filled', shape: 'rounded', color: 'secondary' }"
-            @signed-in="signedIn"
-          >
-            <template #header>
-              <div class="logo">
-                <q-icon name="sticky_note_2" size="32px" color="secondary" />
-                <span>Acme Notes</span>
-              </div>
-            </template>
-            <template #terms>
-              <p class="text-caption text-grey-7 q-my-none">
-                By creating an account you agree to our
-                <a href="#">terms</a> and <a href="#">privacy policy</a>.
-              </p>
-            </template>
-          </BetterAuthLogin>
+        <q-tab-panel name="themes">
+          <q-btn-toggle
+            v-model="theme"
+            no-caps
+            unelevated
+            toggle-color="primary"
+            class="q-mb-lg"
+            :options="[
+              { label: 'Tidepool: budgeting, dark', value: 'tidepool' },
+              { label: 'Crumb: bakery, friendly', value: 'crumb' },
+              { label: 'Harbor Health: patient portal', value: 'harbor' }
+            ]"
+          />
+          <TidepoolSignIn v-if="theme === 'tidepool'" @signed-in="signedIn" />
+          <CrumbSignIn v-else-if="theme === 'crumb'" @signed-in="signedIn" />
+          <HarborSignIn v-else @signed-in="signedIn" />
         </q-tab-panel>
 
         <q-tab-panel name="dialog" class="text-center">
@@ -107,6 +104,13 @@
               dense
               outlined
             />
+            <q-select
+              v-model="look.socialButtons"
+              :options="socialButtonStyles"
+              label="socialButtons"
+              dense
+              outlined
+            />
             <q-toggle v-model="look.dense" label="dense" />
           </div>
           <code class="looks-code">:ui="{{ JSON.stringify(look) }}"</code>
@@ -132,19 +136,24 @@ import { useQuasar } from "quasar";
 import { reactive, shallowRef } from "vue";
 
 import CustomSignIn from "@/components/examples/CustomSignIn.vue";
+import CrumbSignIn from "@/components/examples/themes/CrumbSignIn.vue";
+import HarborSignIn from "@/components/examples/themes/HarborSignIn.vue";
+import TidepoolSignIn from "@/components/examples/themes/TidepoolSignIn.vue";
 
 const $q = useQuasar();
 const auth = useBetterAuthStore();
-const tab = shallowRef("themed");
+const tab = shallowRef("themes");
+const theme = shallowRef("tidepool");
 const dialogOpen = shallowRef(false);
 const productNews = shallowRef(true);
 const saved = shallowRef(false);
 
-const look = reactive<Required<UiOptions>>({
+const look = reactive<UiOptions>({
   inputStyle: "outlined",
   shape: "default",
   dense: false,
-  color: "primary"
+  color: "primary",
+  socialButtons: "full"
 });
 const inputStyles = [
   "outlined",
@@ -154,6 +163,7 @@ const inputStyles = [
   "borderless"
 ];
 const shapes = ["default", "rounded", "square"];
+const socialButtonStyles = ["full", "icons"];
 const colors = ["primary", "secondary", "accent", "dark"];
 
 function signedIn() {
@@ -168,7 +178,7 @@ function dialogSignedIn() {
 
 <style scoped>
 .examples {
-  max-width: 820px;
+  max-width: 960px;
   margin-inline: auto;
 }
 
@@ -184,14 +194,5 @@ function dialogSignedIn() {
   margin-top: 12px;
   font-size: 0.8125rem;
   color: #555;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 24px;
-  font-size: 1.125rem;
-  font-weight: 600;
 }
 </style>

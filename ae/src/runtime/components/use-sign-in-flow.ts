@@ -36,6 +36,8 @@ export interface SignInFlowOptions {
    * Set to false to handle `onSignedIn` yourself, e.g. inside a dialog. Default: true.
    */
   redirect?: MaybeRefOrGetter<boolean>;
+  /** Social providers to offer here. Default: the `signInMethods.socialProviders` option. */
+  providers?: MaybeRefOrGetter<string[] | undefined>;
   /** Called once the user is signed in and has finished any optional steps. */
   onSignedIn?: () => void;
 }
@@ -236,8 +238,11 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     notice: action.notice,
     /** True when this browser can use passkeys (false during SSR). */
     offerPasskey,
-    /** Social providers from the `signInMethods.socialProviders` option. */
-    providers: auth.options.signInMethods.socialProviders,
+    /** Social providers to show: the `providers` option, or `signInMethods.socialProviders`. */
+    providers: computed(
+      () =>
+        toValue(options.providers) ?? auth.options.signInMethods.socialProviders
+    ),
     /** Where the user goes after signing in. */
     redirectTo,
     go,

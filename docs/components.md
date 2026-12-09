@@ -43,11 +43,12 @@ Users who are already signed in and open the sign-in page are sent on straight a
 
 ### Props
 
-| Prop       | Type                     | Default     | What it does                                                        |
-| ---------- | ------------------------ | ----------- | ------------------------------------------------------------------- |
-| `view`     | `"sign-in" \| "sign-up"` | `"sign-in"` | The first screen to show                                            |
-| `redirect` | `boolean`                | `true`      | Go to the next page when done. Set to `false` to handle it yourself |
-| `ui`       | `UiOptions`              | app's `ui`  | How it looks. See [the `ui` option](customizing.md#the-ui-option)   |
+| Prop        | Type                     | Default                         | What it does                                                        |
+| ----------- | ------------------------ | ------------------------------- | ------------------------------------------------------------------- |
+| `view`      | `"sign-in" \| "sign-up"` | `"sign-in"`                     | The first screen to show                                            |
+| `redirect`  | `boolean`                | `true`                          | Go to the next page when done. Set to `false` to handle it yourself |
+| `providers` | `string[]`               | `signInMethods.socialProviders` | Social providers to show here, e.g. `['google', 'apple']`           |
+| `ui`        | `UiOptions`              | app's `ui`                      | How it looks. See [the `ui` option](customizing.md#the-ui-option)   |
 
 ### Events
 
@@ -57,11 +58,11 @@ Users who are already signed in and open the sign-in page are sent on straight a
 
 ### Slots
 
-| Slot     | Props      | Where                                                                    |
-| -------- | ---------- | ------------------------------------------------------------------------ |
-| `header` |            | Above every screen, e.g. your logo. Stays in place as the screens change |
-| `terms`  |            | On "Create your account", above the button, e.g. a terms notice          |
-| `footer` | `{ step }` | Replaces the "Need an account? Sign up" line under the email form        |
+| Slot     | Props          | Where                                                                          |
+| -------- | -------------- | ------------------------------------------------------------------------------ |
+| `header` |                | Above every screen, e.g. your logo. Stays in place as the screens change       |
+| `terms`  |                | On "Create your account", above the button, e.g. a terms notice                |
+| `footer` | `{ step, go }` | Replaces the "Need an account? Sign up" line. `go("sign-up")` switches screens |
 
 ### Examples
 
@@ -114,6 +115,33 @@ const open = ref(false);
     </BetterAuthLogin>
   </q-page>
 </template>
+```
+
+**Logo-only social buttons in one row:**
+
+```vue
+<BetterAuthLogin
+  :providers="['google', 'microsoft', 'apple']"
+  :ui="{ socialButtons: 'icons' }"
+/>
+```
+
+**Your own wording for switching between sign in and sign up:**
+
+```vue
+<BetterAuthLogin>
+  <template #footer="{ step, go }">
+    <span>{{ step === "sign-in" ? "New patient?" : "Already registered?" }}</span>
+    <q-btn
+      flat
+      dense
+      no-caps
+      color="primary"
+      :label="step === 'sign-in' ? 'Create your account' : 'Sign in'"
+      @click="go(step === 'sign-in' ? 'sign-up' : 'sign-in')"
+    />
+  </template>
+</BetterAuthLogin>
 ```
 
 **A different look for this page only:**

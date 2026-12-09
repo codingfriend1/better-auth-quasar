@@ -7,6 +7,7 @@ The components are designed to fit into any Quasar app without changes. When you
 - [Sizes, spacing and shapes](#sizes-spacing-and-shapes)
 - [Changing the text](#changing-the-text)
 - [Translating](#translating)
+- [Theme examples](#theme-examples)
 - [Adding your logo, terms and sections](#adding-your-logo-terms-and-sections)
 - [Building your own layout](#building-your-own-layout)
 - [All text keys](#all-text-keys)
@@ -27,7 +28,9 @@ export default defineBetterAuth({
     inputStyle: "filled", // "outlined" | "filled" | "standout" | "underlined" | "borderless"
     shape: "rounded", // "default" | "rounded" | "square"
     dense: false, // smaller fields and buttons
-    color: "secondary" // any Quasar brand color
+    color: "secondary", // any Quasar brand color
+    socialButtons: "icons", // "full" | "icons": logo-only social buttons in one row
+    dark: true // dark text and fields, e.g. on a dark card. Default: follows Quasar
   }
 });
 ```
@@ -38,12 +41,14 @@ Or for one component, with the `ui` prop. It only overrides what it sets:
 <BetterAuthLogin :ui="{ shape: 'square', dense: true }" />
 ```
 
-| Setting      | Default      | What it changes                                                                                |
-| ------------ | ------------ | ---------------------------------------------------------------------------------------------- |
-| `inputStyle` | `"outlined"` | Text fields, the same as QInput's `outlined`, `filled`, `standout`… The passcode field follows |
-| `shape`      | `"default"`  | Corners of fields, buttons and boxes. `rounded` gives pill-shaped buttons                      |
-| `dense`      | `false`      | Smaller fields and buttons, and less space between them                                        |
-| `color`      | `"primary"`  | Buttons, links, focus rings and the passcode cursor                                            |
+| Setting         | Default        | What it changes                                                                                                     |
+| --------------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `inputStyle`    | `"outlined"`   | Text fields, the same as QInput's `outlined`, `filled`, `standout`… The passcode field follows                      |
+| `shape`         | `"default"`    | Corners of fields, buttons and boxes. `rounded` gives pill-shaped buttons                                           |
+| `dense`         | `false`        | Smaller fields and buttons, and less space between them                                                             |
+| `color`         | `"primary"`    | Buttons, links, focus rings and the passcode cursor                                                                 |
+| `socialButtons` | `"full"`       | `"icons"`: logo-only buttons side by side, like `[G] [M] [Apple]`. Screen readers still hear "Continue with Google" |
+| `dark`          | follows Quasar | `true` for a dark card on a light page, `false` for a light card on a dark page                                     |
 
 Try every combination on the playground's **examples** page (`pnpm dev`, then open `/examples`).
 
@@ -153,6 +158,110 @@ Any key you leave out stays in English. `defaultMessages` is exported if you wan
 ```ts
 import { defaultMessages } from "quasar-app-extension-better-auth-quasar";
 ```
+
+## Theme examples
+
+Three complete sign-in pages for made-up companies, each built with only the `ui` prop, slots and a little CSS. They're on the playground's `/examples` page, and the full code is in [`playground/src/components/examples/themes`](../playground/src/components/examples/themes).
+
+![Tidepool, Crumb and Harbor Health sign-in pages](images/themes.png)
+
+| Theme             | For                     | What it uses                                                                                             |
+| ----------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Tidepool**      | A budgeting app         | `dark: true`, logo-only social row, a dark glass card, the logo in the `header` slot                     |
+| **Crumb**         | A bakery's ordering app | `filled` fields, `rounded` shape, a split layout with the brand story beside the form, `terms` slot      |
+| **Harbor Health** | A patient portal        | Defaults with larger, high-contrast text, full social buttons with names, a help line, a custom `footer` |
+
+### Giving a page its own brand color
+
+Quasar's brand colors are CSS variables, so a wrapper can set its own without changing the rest of your app:
+
+```css
+.tidepool {
+  --q-primary: #5ec4b6;
+}
+```
+
+Buttons, links and focus rings inside it then use that color.
+
+### Copy-paste: a dark card with your logo and logo-only social buttons
+
+```vue
+<template>
+  <q-page class="sign-in-page">
+    <div class="sign-in-card">
+      <BetterAuthLogin
+        :providers="['google', 'microsoft', 'apple']"
+        :ui="{ dark: true, socialButtons: 'icons' }"
+      >
+        <template #header>
+          <div class="brand">
+            <img src="~assets/logo.svg" alt="" width="36" height="36" />
+            <span>Tidepool</span>
+          </div>
+        </template>
+      </BetterAuthLogin>
+      <p class="note"
+        >No password to remember. We email you a code, or you use a passkey.</p
+      >
+    </div>
+  </q-page>
+</template>
+
+<style scoped>
+.sign-in-page {
+  --q-primary: #5ec4b6;
+  display: grid;
+  place-items: center;
+  padding: 48px 20px;
+  background: radial-gradient(
+    120% 80% at 50% 0%,
+    #12404a,
+    #0b2b33 55%,
+    #071c22
+  );
+}
+
+.sign-in-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 36px 32px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: rgba(10, 36, 43, 0.82);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  color: #e6f4f1;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* A light brand color needs dark button text to stay readable */
+.sign-in-card :deep(.ba-button.bg-primary) {
+  color: #06262c !important;
+}
+
+.note {
+  margin: 20px 0 0;
+  color: rgba(230, 244, 241, 0.55);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+</style>
+```
+
+### Good practice for sign-in pages
+
+- **Show your logo and name** above the form, so people know where they're signing in.
+- **Say what signing in gets them**, in one line or a small preview, like Crumb's order card.
+- **Keep contrast high.** Check text and button colors with a contrast checker, especially on dark or brand-colored backgrounds.
+- **Use logo-only social buttons only for well-known brands** (Google, Microsoft, Apple). Less familiar providers read better with their name.
+- **Offer help** where people get stuck: a phone number or support link, like Harbor Health's.
+- **Check it at phone width.** Everything here works down to 320px wide.
 
 ## Adding your logo, terms and sections
 

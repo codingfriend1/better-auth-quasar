@@ -10,7 +10,7 @@
       >
         <template v-if="$slots.terms" #terms><slot name="terms" /></template>
         <template v-if="$slots.footer" #footer
-          ><slot name="footer" :step="flow.step"
+          ><slot name="footer" :step="flow.step" :go="flow.go"
         /></template>
       </SignInScreen>
       <!-- Returning user with a passkey on this device -->
@@ -48,6 +48,8 @@ const props = withDefaults(
      * Set to false to handle the `signed-in` event yourself, e.g. inside a dialog.
      */
     redirect?: boolean;
+    /** Social providers to show here, e.g. ["google", "apple"]. Default: `signInMethods.socialProviders`. */
+    providers?: string[] | undefined;
     /** How it looks. Overrides the app's `ui` option for this component. */
     ui?: UiOptions | undefined;
   }>(),
@@ -65,7 +67,11 @@ defineSlots<{
   /** On the create account screen, above the button, e.g. a terms of service notice. */
   terms?: () => unknown;
   /** Replaces the "Need an account? Sign up" line. */
-  footer?: (props: { step: SignInStep }) => unknown;
+  footer?: (props: {
+    step: SignInStep;
+    /** Show another screen, e.g. go("sign-up"). */
+    go: (step: SignInStep) => void;
+  }) => unknown;
 }>();
 
 const { rootClass, rootStyle } = provideUi(() => props.ui);
@@ -73,6 +79,7 @@ const { rootClass, rootStyle } = provideUi(() => props.ui);
 const flow = useSignInFlow({
   view: () => props.view,
   redirect: () => props.redirect,
+  providers: () => props.providers,
   onSignedIn: () => emit("signed-in")
 });
 </script>

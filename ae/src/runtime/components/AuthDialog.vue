@@ -3,7 +3,11 @@
     :model-value="modelValue"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <q-card :class="[rootClass, 'ba-dialog']" :style="rootStyle">
+    <q-card
+      :class="[rootClass, 'ba-dialog']"
+      :style="rootStyle"
+      :dark="ui.dark ?? undefined"
+    >
       <!-- With a title: a standard confirmation with a Cancel link -->
       <AuthView
         v-if="title"
@@ -48,5 +52,5 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 
 const vClosePopup = ClosePopup;
 const auth = useBetterAuthStore();
-const { buttonProps, rootClass, rootStyle } = useUi();
+const { ui, buttonProps, rootClass, rootStyle } = useUi();
 </script>

@@ -159,12 +159,14 @@ messages: {
 
 How the components look, using Quasar's own field and button styles. Applies to every component; a component's `ui` prop overrides it for that one.
 
-| Setting      | Type                                                                   | Default      | What it does                                                          |
-| ------------ | ---------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------- |
-| `inputStyle` | `"outlined" \| "filled" \| "standout" \| "underlined" \| "borderless"` | `"outlined"` | Style of text fields, like QInput's props. The passcode field follows |
-| `shape`      | `"default" \| "rounded" \| "square"`                                   | `"default"`  | Corners: slightly rounded, pill-shaped buttons, or square             |
-| `dense`      | `boolean`                                                              | `false`      | Smaller fields and buttons, for tight spaces                          |
-| `color`      | `string`                                                               | `"primary"`  | Quasar brand color for buttons, links and focus rings                 |
+| Setting         | Type                                                                   | Default        | What it does                                                          |
+| --------------- | ---------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------- |
+| `inputStyle`    | `"outlined" \| "filled" \| "standout" \| "underlined" \| "borderless"` | `"outlined"`   | Style of text fields, like QInput's props. The passcode field follows |
+| `shape`         | `"default" \| "rounded" \| "square"`                                   | `"default"`    | Corners: slightly rounded, pill-shaped buttons, or square             |
+| `dense`         | `boolean`                                                              | `false`        | Smaller fields and buttons, for tight spaces                          |
+| `color`         | `string`                                                               | `"primary"`    | Quasar brand color for buttons, links and focus rings                 |
+| `socialButtons` | `"full" \| "icons"`                                                    | `"full"`       | `"icons"` puts logo-only social buttons side by side in one row       |
+| `dark`          | `boolean`                                                              | follows Quasar | Light or dark text and fields, e.g. a dark card on a light page       |
 
 ```ts
 ui: {

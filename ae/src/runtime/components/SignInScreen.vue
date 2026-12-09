@@ -47,11 +47,21 @@
           :loading="flow.busy === 'passkey'"
           @click="flow.signInWithPasskey"
         />
-        <ProviderButton
-          v-for="provider in flow.providers"
-          :key="provider"
-          :provider="provider"
-        />
+        <div v-if="ui.socialButtons === 'icons'" class="ba-provider-row">
+          <ProviderButton
+            v-for="provider in flow.providers"
+            :key="provider"
+            :provider="provider"
+            icon-only
+          />
+        </div>
+        <template v-else>
+          <ProviderButton
+            v-for="provider in flow.providers"
+            :key="provider"
+            :provider="provider"
+          />
+        </template>
       </div>
     </template>
 
@@ -93,7 +103,7 @@ defineSlots<{
 
 const auth = useBetterAuthStore();
 const flow = useSignInFlowFromParent("SignInScreen");
-const { inputProps, buttonProps } = useUi();
+const { ui, inputProps, buttonProps } = useUi();
 
 const isSignUp = computed(() => flow.step === "sign-up");
 const showPasskey = computed(() => !isSignUp.value && flow.offerPasskey);

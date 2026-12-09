@@ -27,11 +27,20 @@
   color: var(--ba-text);
 }
 
-.body--dark .ba-root {
+.body--dark .ba-root,
+.ba-root.ba-root--dark {
   --ba-text: rgba(255, 255, 255, 0.92);
   --ba-muted: rgba(255, 255, 255, 0.66);
   --ba-border: rgba(255, 255, 255, 0.18);
   --ba-surface: rgba(255, 255, 255, 0.05);
+}
+
+/* `ui.dark: false`: a light card on a dark page */
+.body--dark .ba-root.ba-root--light {
+  --ba-text: rgba(0, 0, 0, 0.87);
+  --ba-muted: rgba(0, 0, 0, 0.6);
+  --ba-border: rgba(0, 0, 0, 0.14);
+  --ba-surface: rgba(0, 0, 0, 0.035);
 }
 
 /* ── Screen layout ───────────────────────────────────────────────────────── */
@@ -103,11 +112,24 @@
 }
 
 .ba-provider .q-btn__content {
+  flex-wrap: nowrap;
   gap: 10px;
 }
 
 .ba-provider__logo {
   display: inline-flex;
+}
+
+/* `ui.socialButtons: "icons"`: logo-only buttons sharing one row */
+.ba-provider-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 8px;
+}
+
+.ba-provider-row .ba-provider__logo svg {
+  width: 22px;
+  height: 22px;
 }
 
 .ba-link.q-btn {
