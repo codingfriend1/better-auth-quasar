@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -35,5 +36,15 @@ describe("the published package", () => {
         /^import (?!type)[^;]*from "#q-app/m.test(readFileSync(file, "utf8"))
       );
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("the files copied into apps", () => {
+  // JavaScript apps get them as .js, so they must not use TypeScript syntax
+  it("are plain JavaScript", () => {
+    for (const file of filesIn(join(ae, "src/templates"))) {
+      const source = readFileSync(file, "utf8");
+      expect(stripTypeScriptTypes(source), file).toBe(source);
+    }
   });
 });

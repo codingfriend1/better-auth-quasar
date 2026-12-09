@@ -1,6 +1,6 @@
 # Options
 
-All settings go in `src/boot/better-auth.ts`, which the extension created when you installed it. Every option is optional. Most apps only set `baseURL`.
+All settings go in `src/boot/better-auth.ts` (`.js` in a JavaScript app), which the extension created when you installed it. Every option is optional. Most apps only set `baseURL`.
 
 ```ts
 import { defineBetterAuth } from "quasar-app-extension-better-auth-quasar";

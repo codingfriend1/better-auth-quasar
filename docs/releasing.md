@@ -33,7 +33,7 @@ Then try the real package, the way users get it:
 cd ae && pnpm pack        # builds dist/ and makes quasar-app-extension-better-auth-quasar-x.y.z.tgz
 ```
 
-In a fresh Quasar app (try both `@quasar/app-vite` 2 and 3 when you can):
+In a fresh Quasar app (try both `@quasar/app-vite` 2 and 3, and a JavaScript and a TypeScript app, when you can). JavaScript apps should get `src/boot/better-auth.js` and `src/stores/index.js`:
 
 ```bash
 npm install /path/to/quasar-app-extension-better-auth-quasar-x.y.z.tgz

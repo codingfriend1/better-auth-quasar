@@ -73,7 +73,7 @@ function choosePinia(app: App, store: unknown, isServer: boolean): Pinia {
   if (installed) return installed;
   if (isServer) {
     throw new Error(
-      "[better-auth-quasar] SSR needs Quasar's Pinia setup. Create src/stores/index.ts with " +
+      "[better-auth-quasar] SSR needs Quasar's Pinia setup. Create src/stores/index.ts (or .js) with " +
         "`export default () => createPinia()` (`quasar ext invoke better-auth-quasar` does it for you)."
     );
   }

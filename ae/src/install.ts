@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 
 import type { defineInstallScript } from "#q-app";
 
-const script: Parameters<typeof defineInstallScript>[0] = api => {
+const script: Parameters<typeof defineInstallScript>[0] = async api => {
   api.compatibleWith("quasar", "^2.16.0");
   api.compatibleWith("@quasar/app-vite", "^2.0.0 || ^3.0.0");
 
@@ -15,31 +15,33 @@ const script: Parameters<typeof defineInstallScript>[0] = api => {
     api.extendPackageJson({ dependencies: { pinia: "^3.0.0" } });
   }
 
+  // Match the app's language. The templates are plain JavaScript, so they work as either.
+  const ext = (await api.hasTypescript()) ? "ts" : "js";
+  const findExisting = (path: string) =>
+    ["ts", "js"]
+      .map(e => `src/${path}.${e}`)
+      .find(file => existsSync(api.resolve.app(file)));
+
   // Quasar's own Pinia setup gives each SSR request its own store and sends state to the browser
-  const hasStores = ["ts", "js"].some(ext =>
-    existsSync(api.resolve.src(`stores/index.${ext}`))
-  );
-  if (!hasStores) {
-    api.renderFile("../src/templates/stores/index.ts", "src/stores/index.ts");
+  if (!findExisting("stores/index")) {
+    api.renderFile(
+      "../src/templates/stores/index.ts",
+      `src/stores/index.${ext}`
+    );
   }
 
   // Never overwrite the app's existing setup
-  const hasBootFile = ["ts", "js"].some(ext =>
-    existsSync(api.resolve.src(`boot/better-auth.${ext}`))
-  );
-  if (!hasBootFile) {
-    api.renderFile(
-      "../src/templates/boot/better-auth.ts",
-      "src/boot/better-auth.ts",
-      {
-        baseURL: "http://localhost:3000"
-      }
-    );
+  const bootFile =
+    findExisting("boot/better-auth") ?? `src/boot/better-auth.${ext}`;
+  if (!existsSync(api.resolve.app(bootFile))) {
+    api.renderFile("../src/templates/boot/better-auth.ts", bootFile, {
+      baseURL: "http://localhost:3000"
+    });
   }
 
   api.onExitLog("Better Auth is ready. Next:");
   api.onExitLog(
-    "  1. Set baseURL, your Better Auth server's address, in src/boot/better-auth.ts"
+    `  1. Set baseURL, your Better Auth server's address, in ${bootFile}`
   );
   api.onExitLog(
     "  2. Add <BetterAuthLogin /> to a page at /sign-in and <BetterAuthAccount /> to /account"

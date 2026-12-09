@@ -45,7 +45,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   if (!context) {
     throw new Error(
       "[better-auth-quasar] The store was used before the extension was set up. " +
-        "Create src/boot/better-auth.ts with defineBetterAuth() and add it to the boot list in quasar.config."
+        "Create src/boot/better-auth.ts (or .js) with defineBetterAuth() and add it to the boot list in quasar.config."
     );
   }
 
@@ -76,7 +76,8 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   /** Fetches the current session from the server. */
   async function refresh(): Promise<void> {
     try {
-      const { data } = await client.getSession();
+      // The empty arguments keep this valid in apps that type-check without `strict`
+      const { data } = await client.getSession({ query: {} });
       setSession(data);
     } catch {
       // Network trouble: keep what we have rather than signing the user out
@@ -139,9 +140,10 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     // Several callers at once share one request
     tokenRequest ??= (async () => {
       try {
-        const { data } = await client.$fetch<{ token: string }>("/token", {
+        // Typed by hand: without `strict`, TypeScript can't work out $fetch's return type
+        const { data } = (await client.$fetch<{ token: string }>("/token", {
           method: "GET"
-        });
+        })) as { data: { token: string } | null };
         if (!data?.token) return null;
         cachedToken = { value: data.token, expiresAt: readExpiry(data.token) };
         return data.token;
@@ -231,7 +233,9 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     const result = await run(() =>
       client.emailOtp.sendVerificationOtp({ email: cleaned, type: "sign-in" })
     );
-    return result.error ? result : { data: undefined, error: null };
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: undefined, error: null };
   }
 
   /** Signs in (or creates the account) with the emailed passcode. */
@@ -247,7 +251,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     const result = await run(() =>
       client.signIn.emailOtp({ email: cleaned, otp })
     );
-    if (result.error) return result;
+    if (result.error) return { data: null, error: result.error };
     await refresh();
     return { data: undefined, error: null };
   }
@@ -276,7 +280,9 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
         errorCallbackURL: appUrl(signInPage)
       })
     );
-    return result.error ? result : { data: undefined, error: null };
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: undefined, error: null };
   }
 
   // ── Social providers ─────────────────────────────────────────────────────
@@ -297,7 +303,9 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
         errorCallbackURL: appUrl(signInPage)
       })
     );
-    return result.error ? result : { data: undefined, error: null };
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: undefined, error: null };
   }
 
   // ── Passkeys ─────────────────────────────────────────────────────────────
@@ -344,7 +352,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     if (result.error) {
       // The passkey was removed (here or on another device): stop offering it first
       if (result.error.code === "PASSKEY_NOT_FOUND") writePasskeyHint(false);
-      return result;
+      return { data: null, error: result.error };
     }
     writePasskeyHint(true);
     await refresh();
@@ -357,15 +365,17 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     const result = await run(() =>
       client.passkey.addPasskey(name ? { name: name.trim() } : {})
     );
-    if (result.error) return result;
+    if (result.error) return { data: null, error: result.error };
     writePasskeyHint(true);
     return { data: undefined, error: null };
   }
 
   /** Lists the signed-in user's passkeys, newest first. */
   async function listPasskeys(): Promise<AuthResult<Passkey[]>> {
-    const result = await run(() => client.passkey.listUserPasskeys());
-    if (result.error) return result;
+    const result = await run(() =>
+      client.passkey.listUserPasskeys({ query: {} })
+    );
+    if (result.error) return { data: null, error: result.error };
     const passkeys = [...((result.data ?? []) as Passkey[])].sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -379,12 +389,14 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     const result = await run(() =>
       client.passkey.updatePasskey({ id, name: name.trim() })
     );
-    return result.error ? result : { data: undefined, error: null };
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: undefined, error: null };
   }
 
   async function removePasskey(id: string): Promise<AuthResult> {
     const result = await run(() => client.passkey.deletePasskey({ id }));
-    if (result.error) return result;
+    if (result.error) return { data: null, error: result.error };
     await listPasskeys(); // updates the device hint when the last passkey is removed
     return { data: undefined, error: null };
   }
@@ -400,7 +412,9 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     const result = await run(() =>
       client.emailOtp.requestEmailChange({ newEmail: cleaned })
     );
-    return result.error ? result : { data: undefined, error: null };
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: undefined, error: null };
   }
 
   /** Changes the account email once the passcode sent to the new address is entered. */
@@ -416,7 +430,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     const result = await run(() =>
       client.emailOtp.changeEmail({ newEmail: cleaned, otp })
     );
-    if (result.error) return result;
+    if (result.error) return { data: null, error: result.error };
     await refresh();
     return { data: undefined, error: null };
   }
@@ -440,16 +454,18 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   }
 
   async function signOut(): Promise<AuthResult> {
-    const result = await run(() => client.signOut());
+    const result = await run(() => client.signOut({}));
     // Clear locally even if the server call failed, so the UI never shows a stale user
     setSession(null);
-    return result.error ? result : { data: undefined, error: null };
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: undefined, error: null };
   }
 
   /** Permanently deletes the account. Needs a recent sign-in (`SESSION_NOT_FRESH` otherwise). */
   async function deleteAccount(): Promise<AuthResult> {
     const result = await run(() => client.deleteUser({}));
-    if (result.error) return result;
+    if (result.error) return { data: null, error: result.error };
     writePasskeyHint(false);
     setSession(null);
     return { data: undefined, error: null };
