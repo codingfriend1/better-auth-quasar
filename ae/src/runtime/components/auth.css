@@ -1,0 +1,358 @@
+/*
+ * better-auth-quasar styles.
+ * Colors follow your Quasar brand (--q-primary, --q-negative) and dark mode.
+ * Override any --ba-* variable to restyle without touching the components.
+ */
+
+.ba-root {
+  --ba-width: 380px;
+  --ba-radius: 10px;
+  --ba-gap: 16px;
+  --ba-text: rgba(0, 0, 0, 0.87);
+  --ba-muted: rgba(0, 0, 0, 0.6);
+  --ba-border: rgba(0, 0, 0, 0.14);
+  --ba-surface: rgba(0, 0, 0, 0.035);
+  --ba-error-bg: color-mix(in srgb, var(--q-negative, #c10015) 9%, transparent);
+  --ba-notice-bg: color-mix(
+    in srgb,
+    var(--q-positive, #21ba45) 11%,
+    transparent
+  );
+
+  width: 100%;
+  max-width: var(--ba-width);
+  margin-inline: auto;
+  color: var(--ba-text);
+}
+
+.body--dark .ba-root {
+  --ba-text: rgba(255, 255, 255, 0.92);
+  --ba-muted: rgba(255, 255, 255, 0.66);
+  --ba-border: rgba(255, 255, 255, 0.18);
+  --ba-surface: rgba(255, 255, 255, 0.05);
+}
+
+/* ── Screen layout ───────────────────────────────────────────────────────── */
+
+.ba-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ba-gap);
+}
+
+.ba-view__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ba-view__title {
+  margin: 0;
+  font-size: 1.625rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.ba-view__body {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ba-muted);
+}
+
+.ba-view__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  color: var(--ba-muted);
+}
+
+/* ── Controls ────────────────────────────────────────────────────────────── */
+
+.ba-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ba-button.q-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--ba-radius);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Social buttons stay neutral so each provider's own logo colors read correctly */
+.ba-provider.q-btn {
+  color: var(--ba-text);
+}
+
+.ba-provider.q-btn::before {
+  border-color: var(--ba-border);
+}
+
+.ba-provider .q-btn__content {
+  gap: 10px;
+}
+
+.ba-provider__logo {
+  display: inline-flex;
+}
+
+.ba-link.q-btn {
+  min-height: 0;
+  padding: 2px 4px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.ba-input .q-field__control {
+  border-radius: var(--ba-radius);
+}
+
+.ba-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.875rem;
+  color: var(--ba-muted);
+}
+
+.ba-divider::before,
+.ba-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ba-border);
+}
+
+/* ── Messages ────────────────────────────────────────────────────────────── */
+
+.ba-alert {
+  padding: 12px 14px;
+  border-radius: var(--ba-radius);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.ba-alert--error {
+  background: var(--ba-error-bg);
+  color: var(--ba-text);
+  border-left: 3px solid var(--q-negative, #c10015);
+}
+
+.ba-alert--notice {
+  background: var(--ba-notice-bg);
+  color: var(--ba-text);
+  border-left: 3px solid var(--q-positive, #21ba45);
+}
+
+/* ── The email being verified ────────────────────────────────────────────── */
+
+.ba-email {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 6px 10px 14px;
+  border: 1px solid var(--ba-border);
+  border-radius: var(--ba-radius);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ── Passcode: one big, calm input ───────────────────────────────────────── */
+
+.ba-passcode {
+  width: 100%;
+  padding: 14px 0;
+  border: 1.5px solid var(--ba-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-text);
+  font: inherit;
+  font-size: 2rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.45em;
+  text-indent: 0.45em; /* keeps digits optically centered despite letter-spacing */
+  text-align: center;
+  caret-color: var(--q-primary);
+  transition: border-color 0.15s ease;
+}
+
+.ba-passcode::placeholder {
+  color: var(--ba-border);
+}
+
+.ba-passcode:focus {
+  outline: none;
+  border-color: var(--q-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--q-primary) 22%, transparent);
+}
+
+.ba-passcode[aria-invalid="true"] {
+  border-color: var(--q-negative, #c10015);
+}
+
+.ba-passcode:disabled {
+  opacity: 0.6;
+}
+
+/* ── Account page ────────────────────────────────────────────────────────── */
+
+.ba-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block: 20px;
+  border-top: 1px solid var(--ba-border);
+}
+
+.ba-section__header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ba-account-email {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.ba-section__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.ba-section__body {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ba-muted);
+}
+
+.ba-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ba-status--ok {
+  color: var(--q-positive, #21ba45);
+}
+
+.ba-status--warn {
+  color: var(--q-warning, #f2c037);
+}
+
+.ba-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ba-border);
+  border-radius: var(--ba-radius);
+}
+
+.ba-list__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 14px;
+}
+
+.ba-list__item + .ba-list__item {
+  border-top: 1px solid var(--ba-border);
+}
+
+.ba-list__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ba-list__name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.ba-list__meta {
+  font-size: 0.875rem;
+  color: var(--ba-muted);
+}
+
+.ba-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ba-danger.q-btn {
+  color: var(--q-negative, #c10015);
+}
+
+.ba-dialog {
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border-radius: 14px;
+}
+
+/* ── Step transitions ────────────────────────────────────────────────────── */
+
+.ba-step-enter-active,
+.ba-step-leave-active {
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.ba-step-enter-from {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.ba-step-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-step-enter-active,
+  .ba-step-leave-active,
+  .ba-passcode {
+    transition: none;
+  }
+
+  .ba-step-enter-from,
+  .ba-step-leave-to {
+    transform: none;
+  }
+}
+
+.ba-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

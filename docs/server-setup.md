@@ -1,0 +1,294 @@
+# Server setup
+
+This extension is the client side. Your users' accounts live on a [Better Auth](https://www.better-auth.com) server that you run. This guide sets one up with everything the extension uses.
+
+- [Which server plugins you need](#which-server-plugins-you-need)
+- [Complete example (Express)](#complete-example-express)
+- [Sending the emails](#sending-the-emails)
+- [Social sign-in](#social-sign-in)
+- [Passkeys](#passkeys)
+- [Roles](#roles)
+- [When the app and server are on different domains](#when-the-app-and-server-are-on-different-domains)
+- [Using another framework](#using-another-framework)
+- [Trying it without a server](#trying-it-without-a-server)
+
+## Which server plugins you need
+
+| Feature in the app            | Server setting                                 |
+| ----------------------------- | ---------------------------------------------- |
+| Emailed passcodes (always on) | `emailOTP()` plugin                            |
+| Change email address          | `emailOTP({ changeEmail: { enabled: true } })` |
+| Magic links                   | `magicLink()` plugin                           |
+| Passkeys                      | `passkey()` from `@better-auth/passkey`        |
+| Social sign-in                | `socialProviders: { google: {...} }`           |
+| Delete account                | `user: { deleteUser: { enabled: true } }`      |
+| `getToken()`                  | `jwt()` plugin                                 |
+| `hasRole()` and `meta.roles`  | `admin()` plugin, or your own `role` field     |
+
+## Complete example (Express)
+
+Install:
+
+```bash
+npm install better-auth @better-auth/passkey better-sqlite3 express cors
+```
+
+Create `auth.ts`:
+
+```ts
+import { passkey } from "@better-auth/passkey";
+import { betterAuth } from "better-auth";
+import { admin, emailOTP, jwt, magicLink } from "better-auth/plugins";
+import Database from "better-sqlite3";
+
+import { sendEmail } from "./send-email";
+
+// Your Quasar app's address
+const APP_URL = process.env.APP_URL ?? "http://localhost:9000";
+
+export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  secret: process.env.BETTER_AUTH_SECRET, // generate one with: npx auth secret
+  database: new Database("auth.db"),
+  trustedOrigins: [APP_URL],
+
+  user: {
+    deleteUser: { enabled: true }
+  },
+
+  plugins: [
+    emailOTP({
+      changeEmail: { enabled: true },
+      async sendVerificationOTP({ email, otp }) {
+        await sendEmail({
+          to: email,
+          subject: `Your passcode is ${otp}`,
+          text: `Your passcode is ${otp}. It expires in 5 minutes. If you didn't ask for it, you can ignore this email.`
+        });
+      }
+    }),
+
+    magicLink({
+      async sendMagicLink({ email, url }) {
+        await sendEmail({
+          to: email,
+          subject: "Your sign-in link",
+          text: `Open this link to sign in: ${url}\n\nIf you didn't ask for it, you can ignore this email.`
+        });
+      }
+    }),
+
+    passkey({
+      rpID: new URL(APP_URL).hostname, // e.g. "example.com"
+      rpName: "My App",
+      origin: APP_URL
+    }),
+
+    jwt(), // for getToken()
+    admin() // for roles
+  ]
+});
+```
+
+Create the database tables:
+
+```bash
+npx auth migrate
+```
+
+Create `server.ts`:
+
+```ts
+import cors from "cors";
+import express from "express";
+import { toNodeHandler } from "better-auth/node";
+
+import { auth } from "./auth";
+
+const app = express();
+
+app.use(
+  cors({
+    origin: process.env.APP_URL ?? "http://localhost:9000",
+    credentials: true // lets the browser send the session cookie
+  })
+);
+
+// Better Auth reads the raw request, so mount it before express.json()
+app.all("/api/auth/*splat", toNodeHandler(auth));
+
+app.use(express.json());
+// ...your own API routes
+
+app.listen(3000, () => console.log("Auth server on http://localhost:3000"));
+```
+
+Then point the app at it in `src/boot/better-auth.ts`:
+
+```ts
+export default defineBetterAuth({
+  baseURL: "http://localhost:3000"
+});
+```
+
+## Sending the emails
+
+The plugins call your function with the address and the code or link. Any email service works. Two examples:
+
+**With [Resend](https://resend.com):**
+
+```ts
+// send-email.ts
+import { Resend } from "resend";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+export async function sendEmail(message: {
+  to: string;
+  subject: string;
+  text: string;
+}) {
+  await resend.emails.send({ from: "My App <login@example.com>", ...message });
+}
+```
+
+**With SMTP ([Nodemailer](https://nodemailer.com)):**
+
+```ts
+// send-email.ts
+import nodemailer from "nodemailer";
+
+const transport = nodemailer.createTransport(process.env.SMTP_URL);
+
+export async function sendEmail(message: {
+  to: string;
+  subject: string;
+  text: string;
+}) {
+  await transport.sendMail({ from: "My App <login@example.com>", ...message });
+}
+```
+
+**While developing**, just print them:
+
+```ts
+export async function sendEmail(message: {
+  to: string;
+  subject: string;
+  text: string;
+}) {
+  console.log(`\nTo: ${message.to}\n${message.subject}\n${message.text}\n`);
+}
+```
+
+> The passcode has 6 digits by default. If you change `otpLength` on the server, set the same `passcodeLength` in the app.
+
+## Social sign-in
+
+**1. Add the provider on the server.** Each provider gives you a client ID and secret in its developer console.
+
+```ts
+export const auth = betterAuth({
+  // ...
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!
+    },
+    microsoft: {
+      clientId: process.env.MICROSOFT_CLIENT_ID!,
+      clientSecret: process.env.MICROSOFT_CLIENT_SECRET!
+    },
+    apple: {
+      clientId: process.env.APPLE_CLIENT_ID!,
+      clientSecret: process.env.APPLE_CLIENT_SECRET!
+    },
+    github: {
+      clientId: process.env.GITHUB_CLIENT_ID!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!
+    }
+  },
+  // Apple sends users back with a form post from its own site
+  trustedOrigins: [APP_URL, "https://appleid.apple.com"]
+});
+```
+
+**2. Register the callback URL** with each provider:
+
+```
+https://your-auth-server.com/api/auth/callback/google
+https://your-auth-server.com/api/auth/callback/microsoft
+https://your-auth-server.com/api/auth/callback/apple
+https://your-auth-server.com/api/auth/callback/github
+```
+
+**3. Show the buttons** in `src/boot/better-auth.ts`:
+
+```ts
+export default defineBetterAuth({
+  baseURL: "https://your-auth-server.com",
+  signInMethods: {
+    socialProviders: ["google", "microsoft", "apple", "github"]
+  }
+});
+```
+
+The buttons appear on both the sign-in and create-account screens, in the order you list them. Google, Microsoft, Apple, GitHub and Facebook show their logos. Any other provider Better Auth supports shows by name, for example `"discord"` becomes "Continue with Discord".
+
+Each provider's setup steps are in the [Better Auth docs](https://www.better-auth.com/docs/authentication/google).
+
+## Passkeys
+
+Passkeys are tied to a domain, called the relying party ID (`rpID`).
+
+| Your app runs at          | `rpID`        | `origin`                  |
+| ------------------------- | ------------- | ------------------------- |
+| `http://localhost:9000`   | `localhost`   | `http://localhost:9000`   |
+| `https://app.example.com` | `example.com` | `https://app.example.com` |
+| `https://example.com`     | `example.com` | `https://example.com`     |
+
+Using the parent domain (`example.com`) as `rpID` means passkeys keep working if your app moves between subdomains.
+
+Passkeys need HTTPS everywhere except `localhost`.
+
+## Roles
+
+`hasRole()` and `meta: { roles: [...] }` read `user.role`. Better Auth's `admin()` plugin adds that field and stores roles as text, like `"admin"` or `"admin,editor"`.
+
+Make someone an admin from your server code:
+
+```ts
+await auth.api.setRole({
+  body: { userId: "the-user-id", role: "admin" },
+  headers // the request headers of an admin making the change
+});
+```
+
+If your roles live somewhere else, tell the app how to read them with the [`getRoles` option](options.md#getroles).
+
+## When the app and server are on different domains
+
+For example, the app at `https://app.example.com` and the server at `https://api.example.com`:
+
+1. Add the app to `trustedOrigins` on the server.
+2. Allow the app in your CORS settings **with credentials** (see the Express example above).
+3. If your app sets a Content Security Policy, add the server to `connect-src`:
+
+   ```html
+   <meta
+     http-equiv="Content-Security-Policy"
+     content="default-src 'self'; connect-src 'self' https://api.example.com"
+   />
+   ```
+
+4. Subdomains of the same site, like `app.example.com` and `api.example.com`, work out of the box. Completely different sites, like `myapp.com` and `myapi.net`, need cross-site cookies. See Better Auth's [cookie options](https://www.better-auth.com/docs/concepts/cookies) and set `advanced.defaultCookieAttributes` to `{ sameSite: "none", secure: true }`.
+
+The simplest setup is serving both from one domain, with the auth server mounted at `/api/auth`. Then you can leave `baseURL` out of the app settings entirely.
+
+## Using another framework
+
+Better Auth runs on Hono, Fastify, Next.js, Nuxt, Elysia and more. The `auth.ts` file above stays the same. Only the few lines that mount it change. See [Better Auth integrations](https://www.better-auth.com/docs/integrations/hono).
+
+## Trying it without a server
+
+This repository includes a ready-made test server with an in-memory database that prints emails to the terminal. See [Contributing](contributing.md#running-the-playground).

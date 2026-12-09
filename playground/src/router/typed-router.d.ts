@@ -20,9 +20,9 @@ import type {
 
 declare module 'vue-router' {
   interface TypesConfig {
-    ParamParsers:
-      | never
+    _ParamParsers: {}
     RouteNamedMap: import('vue-router/auto-routes').RouteNamedMap
+    _RouteFileInfoMap: import('vue-router/auto-routes')._RouteFileInfoMap
   }
 }
 
@@ -37,8 +37,8 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       Record<never, never>,
       | '//(index)'
-      | '//test1'
-      | '//test2'
+      | '//account'
+      | '//admin'
     >,
     '//(index)': RouteRecordInfo<
       '//(index)',
@@ -47,16 +47,16 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '//test1': RouteRecordInfo<
-      '//test1',
-      '/test1',
+    '//account': RouteRecordInfo<
+      '//account',
+      '/account',
       Record<never, never>,
       Record<never, never>,
       | never
     >,
-    '//test2': RouteRecordInfo<
-      '//test2',
-      '/test2',
+    '//admin': RouteRecordInfo<
+      '//admin',
+      '/admin',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -66,6 +66,20 @@ declare module 'vue-router/auto-routes' {
       '/:path(.*)',
       { path: ParamValue<true> },
       { path: ParamValue<false> },
+      | never
+    >,
+    '/sign-in': RouteRecordInfo<
+      '/sign-in',
+      '/sign-in',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/sign-up': RouteRecordInfo<
+      '/sign-up',
+      '/sign-up',
+      Record<never, never>,
+      Record<never, never>,
       | never
     >,
   }
@@ -85,33 +99,59 @@ declare module 'vue-router/auto-routes' {
       routes:
         | '/'
         | '//(index)'
-        | '//test1'
-        | '//test2'
+        | '//account'
+        | '//admin'
       views:
         | 'default'
+      pathParamNames:
+        | never
     }
     'src/pages/index/(index).vue': {
       routes:
         | '//(index)'
       views:
         | never
-    }
-    'src/pages/index/test1.vue': {
-      routes:
-        | '//test1'
-      views:
+      pathParamNames:
         | never
     }
-    'src/pages/index/test2.vue': {
+    'src/pages/index/account.vue': {
       routes:
-        | '//test2'
+        | '//account'
       views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/admin.vue': {
+      routes:
+        | '//admin'
+      views:
+        | never
+      pathParamNames:
         | never
     }
     'src/pages/[...path].vue': {
       routes:
         | '/[...path]'
       views:
+        | never
+      pathParamNames:
+        | 'path'
+    }
+    'src/pages/sign-in.vue': {
+      routes:
+        | '/sign-in'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/sign-up.vue': {
+      routes:
+        | '/sign-up'
+      views:
+        | never
+      pathParamNames:
         | never
     }
   }

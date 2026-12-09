@@ -10,18 +10,23 @@
     "build": "quasar build",
     "prepare": "quasar prepare --silent",
     "invoke": "quasar ext invoke better-auth-quasar",
-    "cycle": "quasar ext uninvoke better-auth-quasar && quasar ext invoke better-auth-quasar"
+    "cycle": "quasar ext uninvoke better-auth-quasar && quasar ext invoke better-auth-quasar",
+    "server": "tsx watch server/index.ts"
   },
   "dependencies": {
     "@quasar/extras": "^2.1.0",
+    "pinia": "^4.1.0",
     "quasar": "catalog:",
     "vue": "catalog:",
     "vue-router": "^5.0.6"
   },
   "devDependencies": {
+    "@better-auth/passkey": "^1.7.30",
     "@quasar/app-vite": "catalog:",
     "@types/node": "^22.19.11",
-    "quasar-app-extension-better-auth-quasar": "workspace:*"
+    "better-auth": "^1.7.30",
+    "quasar-app-extension-better-auth-quasar": "workspace:*",
+    "tsx": "^4.23.15"
   },
   "productName": "Quasar App Extension Playground"
 }

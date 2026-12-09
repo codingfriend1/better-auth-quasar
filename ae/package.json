@@ -1,33 +1,69 @@
 {
   "name": "quasar-app-extension-better-auth-quasar",
   "version": "0.0.1",
-  "description": "A Quasar App Extension",
-  "author": "Jon Paul Miles <codingfriend1@gmail.com>",
+  "description": "Passkey, passcode and magic link sign-in for Quasar, powered by Better Auth, with a Pinia store and route guards",
+  "keywords": [
+    "auth",
+    "authentication",
+    "better-auth",
+    "login",
+    "passkey",
+    "pinia",
+    "quasar",
+    "quasar-app-extension",
+    "quasar-app-vite",
+    "quasar-cli",
+    "vue",
+    "vuejs",
+    "webauthn"
+  ],
+  "homepage": "https://github.com/codingfriend1/better-auth-quasar#readme",
+  "bugs": {
+    "url": "https://github.com/codingfriend1/better-auth-quasar/issues"
+  },
   "license": "MIT",
+  "author": "Jon Paul Miles <codingfriend1@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codingfriend1/better-auth-quasar.git",
+    "directory": "ae"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
-  "main": "src/index.ts",
   "imports": {
     "#q-app": "@quasar/app-vite"
   },
+  "exports": {
+    ".": "./src/runtime/index.ts",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "prepublishOnly": "node -e \"for (const f of ['README.md','LICENSE']) require('fs').copyFileSync('../' + f, f)\""
+  },
   "dependencies": {
-    "@clack/prompts": "^1.4.0"
+    "@better-auth/passkey": "^1.7.30",
+    "@clack/prompts": "^1.4.0",
+    "better-auth": "^1.7.30"
   },
   "devDependencies": {
     "@quasar/app-vite": "catalog:",
+    "pinia": "^4.1.0",
     "quasar": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "vue-router": "^5.6.1"
   },
   "peerDependencies": {
-    "@quasar/app-vite": "^3.5.0"
+    "@quasar/app-vite": "^3.5.0",
+    "pinia": "^3.0.0 || ^4.0.0",
+    "quasar": "^2.16.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.0.0 || ^5.0.0"
   },
-  "keywords": [
-    "quasar",
-    "quasar-app-extension",
-    "quasar-cli",
-    "quasar-app-vite",
-    "vue",
-    "vuejs"
-  ],
   "engines": {
     "node": ">= 26 || ^24 || ^22.12"
   }

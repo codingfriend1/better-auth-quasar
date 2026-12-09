@@ -20,6 +20,6 @@ export default defineConfig((/* ctx */) => ({
   },
 
   devServer: {
-    open: true
+    open: !process.env.CI
   }
 }));

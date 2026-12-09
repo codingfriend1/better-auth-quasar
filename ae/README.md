@@ -1,34 +1,104 @@
-# Quasar App Extension "better-auth-quasar"
+# Better Auth for Quasar
 
-_Be sure to change this readme as appropriate for your app extension._
+Ready-made sign-in and account pages for [Quasar](https://quasar.dev) apps, powered by [Better Auth](https://www.better-auth.com).
 
-_Think about the organization of this file and how the information will be beneficial to the user._
+Drop `<BetterAuthLogin />` on a page and your users can sign in with an emailed passcode, a passkey, a magic link, or Google, Microsoft, Apple and GitHub. Drop `<BetterAuthAccount />` on another page and they can change their email, manage passkeys, download their data, sign out, or delete their account.
 
-> Add a short description of your App Extension. What does it do? How is it beneficial? Why would someone want to use it?
+Everything is also available from a Pinia store, so you can build your own screens when you want to.
 
-## Install
+![Sign-in, passcode, passkey setup and account screens](https://raw.githubusercontent.com/codingfriend1/better-auth-quasar/main/docs/images/screens.png)
+
+## Features
+
+- **Passwordless by default.** Users type their email and get a one-time passcode. New accounts are created the same way.
+- **Passkeys.** Face ID, Touch ID, Windows Hello and security keys. Offered right after the first sign-in.
+- **Magic links.** "Email me a sign-in link instead" for people who'd rather click than type.
+- **Social sign-in.** Google, Microsoft, Apple and GitHub with their logos, plus any other provider Better Auth supports.
+- **Account page.** Change email, add, rename and remove passkeys, download data, sign out, delete account.
+- **Pinia store.** `user`, `isAuthenticated`, `hasRole()` and one plain-named action for every step.
+- **Route guards.** Protect pages with `meta: { requiresAuth: true }` or `meta: { roles: ["admin"] }`.
+- **JWTs.** `getToken()` gives you a token for calling your own APIs.
+- **Looks at home.** Uses your Quasar brand colors and dark mode. Every word can be changed or translated.
+- **SPA and SSR.**
+- **Careful about security.** Never reveals which emails have accounts, blocks redirects to other sites, and asks for a fresh sign-in before sensitive changes.
+
+## Quick start
+
+**1. Install the extension** in your Quasar app (Quasar CLI with Vite):
 
 ```bash
 quasar ext add better-auth-quasar
 ```
 
-### Prompts
+It asks where your Better Auth server runs, then creates `src/boot/better-auth.ts`.
 
-> Explain the prompts here
+**2. Add a sign-in page.** Create `src/pages/SignInPage.vue`:
 
-## Uninstall
+```vue
+<template>
+  <q-page class="flex flex-center q-pa-lg">
+    <BetterAuthLogin />
+  </q-page>
+</template>
+```
 
-```bash
-quasar ext remove better-auth-quasar```
+**3. Add an account page.** Create `src/pages/AccountPage.vue`:
 
-## Info
+```vue
+<template>
+  <q-page padding>
+    <BetterAuthAccount />
+  </q-page>
+</template>
+```
 
-> Add longer information here that will help the user of your app extension.
+**4. Add the routes** in `src/router/routes.ts`:
 
-## Other Info
+```ts
+const routes = [
+  {
+    path: "/sign-in",
+    component: () => import("pages/SignInPage.vue")
+  },
+  {
+    path: "/account",
+    component: () => import("pages/AccountPage.vue"),
+    meta: { requiresAuth: true }
+  }
+];
+```
 
-> Add other information that's not as important to know
+**5. Set up your Better Auth server.** See [Server setup](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/server-setup.md) for a complete, copy-paste example.
 
-## Donate
+That's it. Visit any page with `requiresAuth` and you'll be sent to sign in first, then brought back.
 
-If you appreciate the work that went into this App Extension, please consider [donating to Quasar](https://donate.quasar.dev).
+## Documentation
+
+| Guide                                                                                                    | What's inside                                                   |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [Getting started](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/getting-started.md) | Install, first pages, and trying it locally                     |
+| [Server setup](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/server-setup.md)       | The Better Auth server: plugins, emails, CORS, social providers |
+| [Options](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/options.md)                 | Every setting in `src/boot/better-auth.ts`                      |
+| [Components](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/components.md)           | `<BetterAuthLogin>` and `<BetterAuthAccount>`                   |
+| [Store](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/store.md)                     | `useBetterAuthStore()`: state, actions and errors               |
+| [Protecting pages](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/route-guards.md)   | `requiresAuth`, `roles`, and custom guards                      |
+| [Customizing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/customizing.md)         | Colors, sizes, text and translations                            |
+| [JWTs](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/jwt.md)                        | Calling your own APIs with a token                              |
+| [SSR](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/ssr.md)                         | Server-side rendering                                           |
+| [Security](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/security.md)               | What's protected and how                                        |
+| [Troubleshooting](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/troubleshooting.md) | Common problems and fixes                                       |
+| [Contributing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/contributing.md)       | Working on the extension itself                                 |
+
+## Requirements
+
+- Quasar 2 with `@quasar/app-vite` 3.5 or newer
+- Vue 3.5, Pinia 3 or 4, Vue Router 4 or 5
+- A Better Auth server, version 1.7 or newer
+
+## License
+
+[MIT](LICENSE) © Jon Paul Miles
+
+## Disclaimer
+
+This software is provided "as is", without warranty of any kind, express or implied. You are responsible for reviewing, testing and securing your own authentication setup, including your Better Auth server, before using it in production. See the [license](LICENSE) for the full terms.

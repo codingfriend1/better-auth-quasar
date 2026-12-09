@@ -10,11 +10,7 @@
     "isolatedModules": true,
     "module": "preserve",
     "noEmit": true,
-    "lib": [
-      "esnext",
-      "dom",
-      "dom.iterable"
-    ],
+    "lib": ["esnext", "dom", "dom.iterable"],
     "strict": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
@@ -22,10 +18,6 @@
     "exactOptionalPropertyTypes": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": [
-    "./src/**/*"
-  ],
-  "exclude": [
-    "./node_modules"
-  ]
+  "include": ["./src/**/*"],
+  "exclude": ["./node_modules", "./src/templates"]
 }

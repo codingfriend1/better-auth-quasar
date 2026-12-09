@@ -1,18 +1,19 @@
 {
-  "name": "quasar-app-extension",
+  "name": "better-auth-quasar",
   "version": "0.0.1",
   "private": true,
-  "description": "A Quasar App Extension Project",
+  "description": "Sign-in/up flow and Account Management components integrated with Better Auth and Pinia as a Quasar extension.",
   "author": "Jon Paul Miles <codingfriend1@gmail.com>",
   "type": "module",
   "scripts": {
     "lint": "oxfmt && oxlint --fix",
     "lint:check": "oxfmt --check && oxlint",
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "vue-tsc --noEmit -p ae/tsconfig.json && pnpm --filter playground exec vue-tsc --noEmit",
     "dev": "pnpm --filter playground dev",
     "invoke": "pnpm --filter playground invoke",
     "cycle": "pnpm --filter playground cycle",
-    "postinstall": "pnpm --filter playground prepare"
+    "postinstall": "pnpm --filter playground prepare",
+    "server": "pnpm --filter playground server"
   },
   "devDependencies": {
     "oxfmt": "^0.x",
@@ -24,5 +25,6 @@
   "engines": {
     "node": ">= 26 || ^24 || ^22.12"
   },
-  "productName": "Quasar App Extension"
+  "license": "MIT",
+  "productName": "Better Auth Quasar"
 }

@@ -5,5 +5,9 @@
 
 import { defineUninstallScript } from "#q-app";
 
-// can be async
-export default defineUninstallScript((/* api */) => {});
+export default defineUninstallScript(api => {
+  // src/boot/better-auth.ts holds the app's own settings, so it is left in place
+  api.onExitLog(
+    "You can delete src/boot/better-auth.ts if you no longer need it."
+  );
+});

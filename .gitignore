@@ -22,3 +22,4 @@ yarn-error.log*
 # Capacitor related directories and files
 /playground/src-capacitor/www
 /playground/src-capacitor/node_modules
+ae/LICENSE

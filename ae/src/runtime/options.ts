@@ -1,0 +1,127 @@
+/**
+ * Everything an app can configure, in one place.
+ * Only `baseURL` is commonly needed; everything else has a sensible default.
+ */
+export interface BetterAuthQuasarOptions {
+  /**
+   * Where your Better Auth server is, e.g. "https://api.example.com".
+   * Defaults to the current site. Required when using SSR.
+   */
+  baseURL?: string;
+
+  /** Path where Better Auth is mounted on the server. Default: "/api/auth". */
+  basePath?: string;
+
+  /** Turn optional sign-in methods on or off. The emailed code is always available. */
+  signInMethods?: {
+    /** Sign in with a passkey (Face ID, Touch ID, Windows Hello, security key). Default: true. */
+    passkey?: boolean;
+    /** Offer "Email me a sign-in link instead". Default: true. */
+    magicLink?: boolean;
+    /**
+     * Social providers configured on your server, shown as "Continue with Google" etc.
+     * Default: none.
+     */
+    socialProviders?: string[];
+  };
+
+  /**
+   * Enable `getToken()`, which returns a JWT for calling your own APIs
+   * (send it as `Authorization: Bearer <token>`). Needs Better Auth's `jwt()` plugin on the server.
+   * Default: false.
+   */
+  jwt?: boolean;
+
+  /** Number of digits in the emailed passcode. Must match the server. Default: 6. */
+  passcodeLength?: number;
+
+  /** App routes the extension redirects to. */
+  routes?: {
+    /** The page that shows <BetterAuthLogin>. Default: "/sign-in". */
+    signIn?: string;
+    /** The account page. Default: "/account". */
+    account?: string;
+    /** Where to go after signing in, unless the user was sent to sign in from another page. Default: "/". */
+    afterSignIn?: string;
+    /** Where to go after signing out or deleting the account. Default: same as `signIn`. */
+    afterSignOut?: string;
+    /** Where to send signed-in users who lack a role a page needs. Default: "/". */
+    noAccess?: string;
+  };
+
+  /**
+   * Protect pages using route meta: `requiresAuth` and `roles`.
+   * Set to false to write your own guards. Default: true.
+   */
+  routeGuards?: boolean;
+
+  /**
+   * Reads the roles of a user for `hasRole()`.
+   * Default: reads `user.role`, which can be a string ("admin" or "admin,editor") or an array.
+   * This matches Better Auth's admin plugin.
+   */
+  getRoles?: (user: AuthUser) => string[];
+
+  /**
+   * Called when the user asks for a copy of their data.
+   * Send the request to your server here. When not set, the option is hidden.
+   */
+  onDataExportRequest?: (user: AuthUser) => Promise<void> | void;
+
+  /** Replace any text or error message shown to users. See `defaultMessages` for every key. */
+  messages?: Partial<Record<string, string>>;
+}
+
+/** The user fields the extension relies on. Your server can add more. */
+export interface AuthUser {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+  image?: string | null | undefined;
+  role?: string | string[] | null | undefined;
+  createdAt: Date;
+  updatedAt: Date;
+  [field: string]: unknown;
+}
+
+export type ResolvedOptions = ReturnType<typeof resolveOptions>;
+
+export function resolveOptions(options: BetterAuthQuasarOptions) {
+  const signIn = options.routes?.signIn ?? "/sign-in";
+
+  return {
+    baseURL: options.baseURL?.replace(/\/+$/, ""),
+    basePath: options.basePath ?? "/api/auth",
+    signInMethods: {
+      passkey: options.signInMethods?.passkey ?? true,
+      magicLink: options.signInMethods?.magicLink ?? true,
+      socialProviders: options.signInMethods?.socialProviders ?? []
+    },
+    passcodeLength: options.passcodeLength ?? 6,
+    jwt: options.jwt ?? false,
+    routes: {
+      signIn,
+      account: options.routes?.account ?? "/account",
+      afterSignIn: options.routes?.afterSignIn ?? "/",
+      afterSignOut: options.routes?.afterSignOut ?? signIn,
+      noAccess: options.routes?.noAccess ?? "/"
+    },
+    routeGuards: options.routeGuards ?? true,
+    getRoles: options.getRoles ?? readRoleField,
+    onDataExportRequest: options.onDataExportRequest,
+    messages: options.messages ?? {}
+  };
+}
+
+function readRoleField(user: AuthUser): string[] {
+  const { role } = user;
+  if (Array.isArray(role)) return role;
+  if (typeof role === "string") {
+    return role
+      .split(",")
+      .map(r => r.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
