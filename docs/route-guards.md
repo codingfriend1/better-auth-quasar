@@ -5,6 +5,7 @@ Add `meta` to your routes and the extension does the rest.
 - [Signed-in users only](#signed-in-users-only)
 - [Users with a role](#users-with-a-role)
 - [Protecting a whole section](#protecting-a-whole-section)
+- [File-based routing](#file-based-routing)
 - [What happens on sign-out](#what-happens-on-sign-out)
 - [TypeScript](#typescript)
 - [Writing your own guard](#writing-your-own-guard)
@@ -60,12 +61,74 @@ Meta on a parent route applies to all of its children:
 }
 ```
 
-With file-based routing (`filenameBasedRouting` in Quasar), use `definePage` in the page:
+## File-based routing
+
+With file-based routing (`build.filenameBasedRouting: true` in `quasar.config`, powered by unplugin-vue-router), there's no routes file. Each page sets its own `meta` with `definePage()`:
+
+```
+src/pages/
+  sign-in.vue          → /sign-in   (outside the layout: a clean screen)
+  sign-up.vue          → /sign-up
+  index.vue            → the layout for everything below
+  index/
+    (index).vue        → /
+    account.vue        → /account   requiresAuth
+    admin.vue          → /admin     roles: ["admin"]
+```
 
 ```vue
+<!-- src/pages/sign-in.vue -->
+<template>
+  <q-layout>
+    <q-page-container>
+      <q-page class="flex flex-center q-pa-lg">
+        <BetterAuthLogin />
+      </q-page>
+    </q-page-container>
+  </q-layout>
+</template>
+```
+
+```vue
+<!-- src/pages/index/account.vue -->
+<template>
+  <q-page padding>
+    <BetterAuthAccount />
+  </q-page>
+</template>
+
 <script setup lang="ts">
 definePage({ meta: { requiresAuth: true } });
 </script>
+```
+
+```vue
+<!-- src/pages/index/admin.vue -->
+<script setup lang="ts">
+definePage({ meta: { roles: ["admin"] } });
+</script>
+```
+
+To protect a whole folder, put the `meta` on the folder's layout page (`src/pages/index.vue` above, or `src/pages/settings.vue` for everything in `src/pages/settings/`). Child pages inherit it.
+
+Good to know:
+
+- **`definePage` is not imported.** It's a build-time global: the build reads it and removes it from the page. Write plain values in it (`true`, `["admin"]`), not variables from the page.
+- **Keep `routes.signIn` and `routes.account`** in `src/boot/better-auth.ts` matching your file names (`/sign-in` and `/account` are the defaults).
+- **TypeScript** knows `definePage` through the `typed-router.d.ts` file Quasar generates. If your editor doesn't, run `quasar prepare`.
+- **ESLint** needs to be told about the global, or `no-undef` flags it:
+
+```js
+// eslint.config.js
+export default [
+  // ...your existing config
+  {
+    files: ["src/pages/**/*.vue"],
+    languageOptions: {
+      globals: { definePage: "readonly" }
+    }
+  }
+];
 ```
 
 ## What happens on sign-out

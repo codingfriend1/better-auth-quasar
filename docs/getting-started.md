@@ -130,6 +130,8 @@ export default routes;
 
 > The sign-in pages are outside `MainLayout` here so they show on a clean screen. Put them inside it if you prefer to keep your header and menu.
 
+> Using file-based routing (a `src/pages` folder and no routes file)? Name the pages `sign-in.vue` and `account.vue`, and protect pages with `definePage({ meta: { requiresAuth: true } })`. See [File-based routing](route-guards.md#file-based-routing), including the ESLint setting it needs.
+
 ## 4. Protect pages
 
 Add `meta: { requiresAuth: true }` to any route that needs a signed-in user. Child routes are protected too.

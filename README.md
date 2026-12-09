@@ -70,6 +70,8 @@ const routes = [
 ];
 ```
 
+Using file-based routing instead? Add `definePage({ meta: { requiresAuth: true } })` to protected pages. See [File-based routing](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/route-guards.md#file-based-routing).
+
 **5. Set up your Better Auth server.** See [Server setup](https://github.com/codingfriend1/better-auth-quasar/blob/main/docs/server-setup.md) for a complete, copy-paste example.
 
 That's it. Visit any page with `requiresAuth` and you'll be sent to sign in first, then brought back.
