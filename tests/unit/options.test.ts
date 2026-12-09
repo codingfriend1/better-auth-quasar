@@ -13,6 +13,7 @@ describe("resolveOptions", () => {
       socialProviders: []
     });
     expect(options.routes.afterSignOut).toBe("/sign-in");
+    expect(options.errorMessages).toBe("client");
     expect(options.ui).toEqual({
       inputStyle: "outlined",
       shape: "default",

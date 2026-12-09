@@ -48,8 +48,10 @@ export const defaultMessages: Record<string, string> = {
     "For your security, please sign in again before making this change.",
   SESSION_EXPIRED: "Your session has expired. Please sign in again.",
   UNAUTHORIZED: "Please sign in to continue.",
+  FORBIDDEN: "You don't have permission to do that.",
 
   // General
+  VALIDATION_ERROR: "Please check what you entered and try again.",
   TOO_MANY_REQUESTS: "Too many requests. Please wait a moment and try again.",
   NETWORK_ERROR:
     "We couldn't reach the server. Please check your connection and try again.",

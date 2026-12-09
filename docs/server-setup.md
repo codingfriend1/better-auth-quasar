@@ -10,6 +10,7 @@ This extension is the client side. Your users' accounts live on a [Better Auth](
 - [Roles](#roles)
 - [When the app and server are on different domains](#when-the-app-and-server-are-on-different-domains)
 - [Using another framework](#using-another-framework)
+- [Hono Kit and Hono Startup](#hono-kit-and-hono-startup)
 - [Trying it without a server](#trying-it-without-a-server)
 
 ## Which server plugins you need
@@ -288,6 +289,23 @@ The simplest setup is serving both from one domain, with the auth server mounted
 ## Using another framework
 
 Better Auth runs on Hono, Fastify, Next.js, Nuxt, Elysia and more. The `auth.ts` file above stays the same. Only the few lines that mount it change. See [Better Auth integrations](https://www.better-auth.com/docs/integrations/hono).
+
+## Hono Kit and Hono Startup
+
+[Hono Kit](https://github.com/codingfriend1/hono-kit) and [Hono Startup](https://github.com/codingfriend1/hono-startup) send every error as [Problem Details](https://www.rfc-editor.org/rfc/rfc9457), including Better Auth's, with kebab-case codes like `invalid-otp`. The extension understands that shape with no setup. Codes are matched to the same messages as plain Better Auth, `rate-limited` counts as `TOO_MANY_REQUESTS`, and a 422 validation problem becomes `VALIDATION_ERROR`.
+
+Hono Startup mounts Better Auth at `/auth`, so set `basePath` to match:
+
+```ts
+export default defineBetterAuth({
+  baseURL: "https://api.example.com",
+  basePath: "/auth",
+  // Optional: show the server's `detail` text instead of the extension's messages
+  errorMessages: "server"
+});
+```
+
+With `errorMessages: "server"`, a validation problem shows the message of its first field error.
 
 ## Trying it without a server
 

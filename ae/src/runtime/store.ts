@@ -182,7 +182,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   }
 
   function fail(raw: unknown): { data: null; error: AuthError } {
-    return { data: null, error: toAuthError(raw, options.messages) };
+    return { data: null, error: toAuthError(raw, options) };
   }
 
   function failWith(code: string): { data: null; error: AuthError } {

@@ -209,7 +209,7 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     // Errors coming back from a magic link or social sign-in (?error=CODE)
     const code = route.query.error;
     if (typeof code === "string" && code) {
-      action.error.value = toAuthError({ code }, auth.options.messages);
+      action.error.value = toAuthError({ code }, auth.options);
       // Remove it from the address bar so a refresh doesn't show it again
       const { error: _removed, ...query } = route.query;
       void router.replace({ query });

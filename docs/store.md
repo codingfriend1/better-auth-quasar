@@ -47,7 +47,12 @@ if (error) {
 }
 ```
 
-Messages never reveal internals or whether an email has an account. You can change any of them with the [`messages` option](customizing.md#changing-the-text).
+Messages never reveal internals or whether an email has an account. You can change any of them with the [`messages` option](customizing.md#changing-the-text), or show your server's own text with [`errorMessages: "server"`](options.md#errormessages).
+
+Errors are understood in both of these shapes:
+
+- Better Auth's default: `{ "code": "INVALID_OTP", "message": "Invalid OTP" }`
+- [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`), as sent by Hono Kit: `{ "status": 400, "title": "Bad Request", "detail": "Invalid OTP", "code": "invalid-otp" }`
 
 Common codes:
 

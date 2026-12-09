@@ -435,7 +435,9 @@ For something completely your own, every action is also on the [store](store.md)
 
 ## Error messages
 
-These are shown when something goes wrong. Codes come from Better Auth or from this extension.
+These are shown when something goes wrong. Codes come from Better Auth or from this extension. To show your server's own text instead, see [`errorMessages`](options.md#errormessages).
+
+Codes are matched in any style, so `INVALID_OTP`, `invalid_otp` and `invalid-otp` (as [Hono Kit](server-setup.md#hono-kit-and-hono-startup) sends it) are the same code.
 
 | Code                                        | Default message                                                                                 |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -460,6 +462,8 @@ These are shown when something goes wrong. Codes come from Better Auth or from t
 | `SESSION_NOT_FRESH`                         | For your security, please sign in again before making this change.                              |
 | `SESSION_EXPIRED`                           | Your session has expired. Please sign in again.                                                 |
 | `UNAUTHORIZED`                              | Please sign in to continue.                                                                     |
+| `FORBIDDEN`                                 | You don't have permission to do that.                                                           |
+| `VALIDATION_ERROR`                          | Please check what you entered and try again.                                                    |
 | `TOO_MANY_REQUESTS`                         | Too many requests. Please wait a moment and try again.                                          |
 | `NETWORK_ERROR`                             | We couldn't reach the server. Please check your connection and try again.                       |
 | `SERVER_ERROR`                              | Something went wrong on our end. Please try again in a moment.                                  |

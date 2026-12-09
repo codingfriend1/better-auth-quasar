@@ -10,7 +10,7 @@ export {
   type Passkey
 } from "./store";
 export { defaultMessages } from "./messages";
-export type { AuthError, AuthResult } from "./errors";
+export type { AuthError, AuthResult, ErrorMessageSource } from "./errors";
 export type { AuthUser, BetterAuthQuasarOptions, UiOptions } from "./options";
 export type { BetterAuthClient } from "./client";
 

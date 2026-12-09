@@ -20,6 +20,7 @@ export default defineBetterAuth({
 - [`passcodeLength`](#passcodelength)
 - [`onDataExportRequest`](#ondataexportrequest)
 - [`messages`](#messages)
+- [`errorMessages`](#errormessages)
 - [`ui`](#ui)
 - [Full example](#full-example)
 
@@ -155,6 +156,30 @@ messages: {
 }
 ```
 
+## `errorMessages`
+
+Whose words users see when something goes wrong.
+
+- Type: `"client" | "server"`
+- Default: `"client"`
+
+| Value      | What users see                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"client"` | This extension's plain-language messages. Raw server text is never shown.                                                                                                                                     |
+| `"server"` | The text your server sent: Better Auth's `message`, or the `detail` of a [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) response. Falls back to the extension's message when the server sent none. |
+
+```ts
+errorMessages: "server";
+```
+
+Either way:
+
+- `error.code` stays the same, so your code can branch on it.
+- Messages you set in [`messages`](#messages) always win.
+- Errors that happen in the browser, like a closed passkey prompt or a lost connection, always use the extension's message.
+
+Use `"server"` when your server writes messages meant for users, for example with [Hono Kit](server-setup.md#hono-kit-and-hono-startup). Better Auth's own messages are short and technical ("Invalid OTP"), so `"client"` reads better with a plain Better Auth server.
+
 ## `ui`
 
 How the components look, using Quasar's own field and button styles. Applies to every component; a component's `ui` prop overrides it for that one.
@@ -211,6 +236,8 @@ export default defineBetterAuth({
 
   messages: {
     "signIn.title": "Sign in to Acme"
-  }
+  },
+
+  errorMessages: "client"
 });
 ```

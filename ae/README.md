@@ -21,6 +21,7 @@ Everything is also available from a Pinia store, so you can build your own scree
 - **Looks at home.** Uses your Quasar brand colors and dark mode. One `ui` option switches between Quasar's field styles, rounded or square corners, and a dense size. Every word can be changed or translated.
 - **Customizable at every level.** Slots for your logo, terms and account sections, or build your own layout from the separate screens with `useSignInFlow()`.
 - **Tested.** Unit tests and browser tests for every flow, including passkeys, run on every change.
+- **Works with your server's errors.** Reads Better Auth's errors and [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (as sent by Hono Kit and Hono Startup). Show the extension's plain-language messages or your server's own with `errorMessages`.
 - **SPA and SSR.**
 - **Careful about security.** Never reveals which emails have accounts, blocks redirects to other sites, and asks for a fresh sign-in before sensitive changes.
 

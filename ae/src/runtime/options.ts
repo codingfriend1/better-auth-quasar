@@ -1,3 +1,5 @@
+import type { ErrorMessageSource } from "./errors";
+
 /**
  * Everything an app can configure, in one place.
  * Only `baseURL` is commonly needed; everything else has a sensible default.
@@ -73,6 +75,15 @@ export interface BetterAuthQuasarOptions {
 
   /** Replace any text or error message shown to users. See `defaultMessages` for every key. */
   messages?: Partial<Record<string, string>>;
+
+  /**
+   * Whose words users see when something goes wrong.
+   * "client": this extension's plain-language messages (never shows raw server text).
+   * "server": the text your server sent (Better Auth's `message`, or Problem Details' `detail`),
+   * falling back to the extension's message when the server sent none.
+   * Messages you set in `messages` always win. Default: "client".
+   */
+  errorMessages?: ErrorMessageSource;
 }
 
 /** Visual settings that map to Quasar's own component styles. */
@@ -160,7 +171,8 @@ export function resolveOptions(options: BetterAuthQuasarOptions) {
     routeGuards: options.routeGuards ?? true,
     getRoles: options.getRoles ?? readRoleField,
     onDataExportRequest: options.onDataExportRequest,
-    messages: options.messages ?? {}
+    messages: options.messages ?? {},
+    errorMessages: options.errorMessages ?? "client"
   };
 }
 
