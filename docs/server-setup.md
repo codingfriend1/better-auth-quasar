@@ -21,12 +21,12 @@ This extension is the client side. Your users' accounts live on a [Better Auth](
 | Passkey sign-in, passkey and backup key (always on)  | `passkey()` from `@better-auth/passkey`        |
 | Email code at sign-up                                | `emailOTP()` plugin                            |
 | Change email address (passkey, then a code)          | `emailOTP({ changeEmail: { enabled: true } })` |
-| Backup code, account recovery, deletion, setup rules | `accountSecurity()` (see below)                |
+| Lost passkeys (support tools), deletion, setup rules | `accountSecurity()` (see below)                |
 | Passkey checks before sensitive changes              | `session: { freshAge: 10 * 60 }`               |
 | Social sign-up                                       | `socialProviders: { google: {...} }`           |
 | Delete account                                       | `user: { deleteUser: { enabled: true } }`      |
 | `getToken()`                                         | `jwt()` plugin                                 |
-| `hasRole()`, `meta.roles`, recovery reviewers        | `admin()` plugin, or your own `role` field     |
+| `hasRole()`, `meta.roles`, the support team          | `admin()` plugin                               |
 
 Magic links aren't used: remove the `magicLink()` plugin if you had it.
 
@@ -34,33 +34,36 @@ Magic links aren't used: remove the `magicLink()` plugin if you had it.
 
 Better Auth has the pieces (passkeys, email codes, sessions) but not the rules that make an account passkey-only. Those live in a small Better Auth plugin, [`playground/server/account-security.ts`](../playground/server/account-security.ts). Copy it into your server; it uses only Better Auth's plugin API, so it works with any database adapter and on Node, Bun, Deno and Cloudflare Workers.
 
+It leans on Better Auth's own features where they exist: reset codes are the `emailOTP` plugin's codes, the support team lists locked accounts with the `admin` plugin's `listUsers` and deletes them with its `removeUser`, and a `databaseHooks.user.delete` hook ends the subscription on every deletion.
+
 What it adds:
 
-- **Account states** on the user (`accountStatus`): `pending` until the passkey, backup key and backup code exist; then `active`; `recovery_review` and `recovery_approved` during recovery; `needs_reset` for older accounts with no passkey.
-- **Setup-only sessions.** A `pending` account can only finish setting up. Your own API should also check `user.accountStatus === "active"`.
-- **Email codes for new accounts only.** `/sign-in/email-otp` works for a new email (or a sign-up that has no passkey yet), never for an existing account. Existing accounts get a "you already have an account" email instead of a code, so nothing on screen reveals that the account exists.
+- **Account states** on the user (`accountStatus`): `pending` until the passkey and backup key exist; then `active`; `locked` once support has removed the passkeys.
+- **Setup-only sessions.** A `pending` or `locked` account can only finish setting up. Your own API should also check `user.accountStatus === "active"`.
+- **Email codes for new accounts only.** `/sign-in/email-otp` works for a new email (or a sign-up that has no passkey yet), and for a locked account that support approved. Other accounts get a "you already have an account" email instead of a code, so nothing on screen reveals that the account exists.
 - **Two passkeys, always.** Deleting a passkey that would leave fewer than two fails with `PASSKEY_MINIMUM`.
-- **The backup code**, stored as an HMAC-SHA-256 hash with a server-only pepper. Better Auth's own backup codes (from `twoFactor`) can only be stored in plain text or encrypted, because they're decrypted to be checked, so this plugin keeps its own table.
-- **Account recovery**: an emailed 6-digit code, then the backup code, then a review wait (`reviewDelayDays`, default 7), then a reviewer approves and an Account Security Reset code is emailed, valid `resetCodeValidDays` (default 7). Any passkey sign-in cancels the request.
-- **Deletion**: after a failed recovery (`deletionGraceDays`, default 60), on a date the user picks (up to `maxScheduledDeletionDays`, default 365), or after `inactivity.deleteAfterDays` without signing in (default 730, i.e. 2 years; `false` turns it off). Accounts with an active subscription are never deleted for inactivity.
-- **Social providers create accounts but never sign in to existing ones**, so they can't be used to get around passkeys or recovery.
+- **Two endpoints for the support team** (reviewer role, `admin` by default):
+  - `POST /account-security/admin/lock` `{ email }` removes every passkey and signs the account out everywhere, right away.
+  - `POST /account-security/admin/send-reset-code` `{ email }`, allowed `waitBeforeResetDays` (default 7) after locking, lets the account sign in with an emailed code for `resetWindowDays` (default 7) and sends the first code through `sendResetCode`.
+  - Deleting a locked account with the admin plugin's `POST /admin/remove-user` is allowed `waitBeforeDeleteDays` (default 60) after locking.
+- **Deletion** on a date the user picks (up to `maxScheduledDeletionDays`, default 365), or after `inactivity.deleteAfterDays` without signing in (default 730, i.e. 2 years; `false` turns it off). Accounts with an active subscription are never deleted for inactivity.
+- **Social providers create accounts but never sign in to existing ones**, so they can't be used to get around passkeys.
 
 ```ts
 import { accountSecurity, runAccountMaintenance } from "./account-security";
 
 const security = {
-  appURL: APP_URL, // links in emails go here
-  codePepper: process.env.CODE_PEPPER!, // 32+ random characters, not stored in the database
   sendEmail,
-  // Your billing system. Called before any deletion, and from "Cancel my subscription".
+  // Support approved a reset: send Better Auth's own emailed sign-in code
+  sendResetCode: email =>
+    auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } }),
+  // Your billing system. Called before any deletion, and when the user schedules one.
   cancelSubscription: async (user, { at }) => {
     /* e.g. cancel in RevenueCat or Stripe, now or at `at` */
   },
-  hasActiveSubscription: async user => false,
-  notifyReviewers: async request => {
-    /* e.g. post to your team chat */
-  }
-  // reviewDelayDays: 7, deletionGraceDays: 60, inactivity: { deleteAfterDays: 730, warningDays: 30 }
+  hasActiveSubscription: async user => false
+  // waitBeforeResetDays: 7, waitBeforeDeleteDays: 60, resetWindowDays: 7,
+  // inactivity: { deleteAfterDays: 730, warningDays: 30 }
 };
 
 export const auth = betterAuth({
@@ -73,7 +76,9 @@ export const auth = betterAuth({
 await runAccountMaintenance(auth, security);
 ```
 
-The maintenance job deletes unfinished sign-ups after an hour, expires unused reset codes, warns and then deletes inactive accounts, and deletes accounts whose deletion date has passed.
+The maintenance job deletes unfinished sign-ups after an hour, warns and then deletes inactive accounts, and deletes accounts whose deletion date has passed. Locked accounts are never deleted automatically: support decides.
+
+Older accounts with no passkey: mark them `locked` with `resetAllowedAt` and `deleteAllowedAt` set to now, so support can send them a reset code without waiting.
 
 ## Complete example (Express)
 
@@ -114,26 +119,32 @@ export const auth = betterAuth({
     emailOTP({
       changeEmail: { enabled: true },
       async sendVerificationOTP({ email, otp, type }, ctx) {
-        const existing =
-          await ctx?.context.internalAdapter.findUserByEmail(email);
-        if (
-          type === "sign-in" &&
-          existing &&
-          existing.user.accountStatus !== "pending"
+        const found = await ctx?.context.internalAdapter.findUserByEmail(email);
+        const user = found?.user;
+        if (type !== "sign-in" || !user || user.accountStatus === "pending") {
+          await sendEmail({
+            to: email,
+            subject: `Your code is ${otp}`,
+            text: `Your code is ${otp}. It expires in 5 minutes. If you didn't ask for it, you can ignore this email.`
+          });
+        } else if (
+          user.accountStatus === "locked" &&
+          user.resetApprovedUntil > new Date()
         ) {
+          // Support approved a reset. The #fragment never reaches any server.
+          await sendEmail({
+            to: email,
+            subject: "Your Account Security Reset code",
+            text: `Set up new passkeys: ${APP_URL}/sign-in?step=reset&email=${encodeURIComponent(email)}#code=${otp}\n\nOr enter this code: ${otp}`
+          });
+        } else {
           // Don't reveal the account on screen: explain in the email instead
           await sendEmail({
             to: email,
             subject: "You already have an account",
             text: "Someone tried to create an account with this email. Sign in with your passkey, or choose Lost your passkeys?"
           });
-          return;
         }
-        await sendEmail({
-          to: email,
-          subject: `Your code is ${otp}`,
-          text: `Your code is ${otp}. It expires in 5 minutes. If you didn't ask for it, you can ignore this email.`
-        });
       }
     }),
 
@@ -144,11 +155,11 @@ export const auth = betterAuth({
     }),
 
     jwt(), // for getToken()
-    admin(), // for roles and recovery reviewers
+    admin(), // for roles and the support team
     accountSecurity({
-      appURL: APP_URL,
-      codePepper: process.env.CODE_PEPPER!,
-      sendEmail
+      sendEmail,
+      sendResetCode: email =>
+        auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } })
     })
   ]
 });

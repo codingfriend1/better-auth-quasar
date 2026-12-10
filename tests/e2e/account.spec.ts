@@ -40,31 +40,6 @@ test("change email: a passkey first, then a code sent to the new address", async
   await expect(page.locator(".ba-account-email")).toHaveText(newAddress);
 });
 
-test("create a new backup code after a passkey check", async ({
-  context,
-  page
-}) => {
-  const devices = await addPasskeyDevices(context, page);
-  const oldCode = await signUpAndOpenAccount(page, devices, newEmail("code"));
-
-  await page.getByRole("button", { name: "Create a new backup code" }).click();
-  const dialog = page.getByRole("dialog");
-  await withDevice(devices[1]!, async () => {
-    await dialog.getByRole("button", { name: "Confirm with passkey" }).click();
-    await expect(dialog.getByTestId("backup-code")).toBeVisible();
-  });
-  const newCode = (await dialog
-    .getByTestId("backup-code")
-    .textContent())!.trim();
-  expect(newCode).not.toBe(oldCode);
-  await dialog.getByText("I have written down my backup code").click();
-  await dialog.getByRole("button", { name: "Finish" }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText(
-    "old one no longer works"
-  );
-});
-
 test("request a data download", async ({ context, page }) => {
   const devices = await addPasskeyDevices(context, page);
   await signUpAndOpenAccount(page, devices, newEmail("export"));

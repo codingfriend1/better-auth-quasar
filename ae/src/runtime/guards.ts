@@ -49,7 +49,7 @@ export function installRouteGuards(
 
     await auth.ready();
 
-    // Signed out, or signed up but not finished setting up passkeys and the backup code
+    // Signed out, or signed in but not finished setting up both passkeys
     if (!auth.isAuthenticated || !auth.isSetupComplete) {
       return { path: routes.signIn, query: { redirect: to.fullPath } };
     }

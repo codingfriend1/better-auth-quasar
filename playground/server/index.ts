@@ -29,9 +29,7 @@ const db: Record<string, Record<string, unknown>[]> = {
   account: [],
   verification: [],
   passkey: [],
-  jwks: [],
-  backupCode: [],
-  recoveryRequest: []
+  jwks: []
 };
 
 /** Every "sent" email, newest last. Read by the automated tests through /dev/last-email. */
@@ -43,11 +41,10 @@ function printEmail(to: string, subject: string, body: string) {
 }
 
 const securityOptions: AccountSecurityOptions = {
-  appURL: APP_ORIGIN,
-  codePepper: "playground-pepper-not-for-production-use",
   sendEmail: ({ to, subject, text }) => printEmail(to, subject, text),
-  // Tests approve requests right away; real apps keep the default of 7 days
-  reviewDelayDays: Number(process.env.REVIEW_DELAY_DAYS ?? 7)
+  // A reviewer's approval sends Better Auth's own emailed sign-in code (worded below)
+  sendResetCode: email =>
+    auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } })
 };
 
 export const auth = betterAuth({
@@ -93,20 +90,34 @@ export const auth = betterAuth({
       changeEmail: { enabled: true },
       sendVerificationOTP: async ({ email, otp, type }) => {
         const existing = db.user!.find(u => u.email === email.toLowerCase());
-        if (
-          type === "sign-in" &&
-          existing &&
-          existing.accountStatus !== "pending"
+        const status = existing?.accountStatus;
+        const approvedUntil = existing?.resetApprovedUntil as Date | undefined;
+        if (type !== "sign-in" || !existing || status === "pending") {
+          printEmail(email, `Passcode (${type})`, otp);
+        } else if (
+          status === "locked" &&
+          approvedUntil &&
+          approvedUntil > new Date()
         ) {
+          // A reviewer approved a reset: the code signs in to set up new passkeys
+          const link = new URL("/sign-in", APP_ORIGIN);
+          link.searchParams.set("step", "reset");
+          link.searchParams.set("email", email);
+          // The fragment never reaches servers or their logs
+          link.hash = `code=${otp}`;
+          printEmail(
+            email,
+            "Your Account Security Reset code",
+            `Your account review is complete. Set up new passkeys: ${link}\n\nOr enter this code: ${otp}\n\nIt expires in 5 minutes. You can ask for a new one on that page until ${approvedUntil.toDateString()}.`
+          );
+        } else {
           // Don't reveal on screen that the account exists: say so in the email instead
           printEmail(
             email,
             "You already have an account",
             "Someone tried to create an account with this email. Sign in with your passkey, or choose Lost your passkeys?"
           );
-          return;
         }
-        printEmail(email, `Passcode (${type})`, otp);
       }
     }),
     passkey({
@@ -150,10 +161,13 @@ createServer((req, res) => {
     res.writeHead(200).end("ok");
     return;
   }
-  if (req.url === "/dev/reviewable" && req.method === "POST") {
-    // Test helper: lets every recovery request be reviewed now instead of in 7 days
-    for (const request of db.recoveryRequest!)
-      request.reviewableAt = new Date(Date.now() - 1000);
+  if (req.url === "/dev/skip-waits" && req.method === "POST") {
+    // Test helper: ends the waits on every locked account now instead of in days
+    for (const user of db.user!) {
+      if (user.accountStatus !== "locked") continue;
+      user.resetAllowedAt = new Date(Date.now() - 1000);
+      user.deleteAllowedAt = new Date(Date.now() - 1000);
+    }
     res.writeHead(200).end("ok");
     return;
   }

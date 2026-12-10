@@ -35,6 +35,13 @@ export interface BetterAuthQuasarOptions {
   /** How the components look. Can also be set per component with the `ui` prop. */
   ui?: UiOptions;
 
+  /**
+   * Where users who lost their passkeys write to, e.g. "support@example.com".
+   * Shown on the "Lost your passkeys?" screen with an "Email support" button.
+   * Default: none (the screen asks users to contact support without an address).
+   */
+  supportEmail?: string;
+
   /** Number of digits in emailed codes. Must match the server. Default: 6. */
   passcodeLength?: number;
 
@@ -130,12 +137,11 @@ export function resolveUi(
   };
 }
 
-export type AccountStatus =
-  | "pending"
-  | "active"
-  | "recovery_review"
-  | "recovery_approved"
-  | "needs_reset";
+/**
+ * "pending": sign-up isn't finished. "locked": support removed the passkeys; once
+ * approved, the user signs in with an emailed code and sets up new ones.
+ */
+export type AccountStatus = "pending" | "active" | "locked";
 
 /** The user fields the extension relies on. Your server can add more. */
 export interface AuthUser {
@@ -146,16 +152,22 @@ export interface AuthUser {
   image?: string | null | undefined;
   role?: string | string[] | null | undefined;
   /**
-   * Set by the server's account-security plugin. "pending" means sign-up isn't finished
-   * (passkey, backup key and backup code); such users only see the setup screens.
+   * Set by the server's account-security plugin. Anything but "active" means setup
+   * isn't finished (passkey and backup key); such users only see the setup screens.
    */
   accountStatus?: AccountStatus | null | undefined;
   /** When the account will be deleted, if a deletion is scheduled. */
   deleteAfter?: Date | string | null | undefined;
-  /** Why: "recovery_failed", "inactive" or "user_requested". */
+  /** Why: "inactive" or "user_requested". */
   deletionReason?: string | null | undefined;
-  /** When the current backup code was created. */
-  backupCodeCreatedAt?: Date | string | null | undefined;
+  /** Locked accounts: when support removed the passkeys. */
+  lockedAt?: Date | string | null | undefined;
+  /** Locked accounts: when support may send a reset code. */
+  resetAllowedAt?: Date | string | null | undefined;
+  /** Locked accounts: when support may delete the account. */
+  deleteAllowedAt?: Date | string | null | undefined;
+  /** Locked accounts: emailed codes work until then, once support approves. */
+  resetApprovedUntil?: Date | string | null | undefined;
   createdAt: Date;
   updatedAt: Date;
   [field: string]: unknown;
@@ -172,6 +184,7 @@ export function resolveOptions(options: BetterAuthQuasarOptions) {
     signInMethods: {
       socialProviders: options.signInMethods?.socialProviders ?? []
     },
+    supportEmail: options.supportEmail?.trim() || null,
     passcodeLength: options.passcodeLength ?? 6,
     ui: resolveUi(options.ui),
     jwt: options.jwt ?? false,

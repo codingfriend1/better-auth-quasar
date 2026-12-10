@@ -19,9 +19,9 @@ pnpm test          # unit tests, then the browser tests
 
 Then try it by hand in the playground (`pnpm run server` and `pnpm dev`):
 
-- [ ] Sign up with an email code, create a passkey and a backup key, save the backup code, sign out, sign in with the passkey
-- [ ] Lost your passkeys: email code, backup code, approve on the admin page, enter the reset code, set up new keys
-- [ ] Change email, replace a passkey, create a new backup code, download data, delete account now and on a date
+- [ ] Sign up with an email code, create a passkey and a backup key, sign out, sign in with the passkey
+- [ ] Lost your passkeys: remove the passkeys on the admin page, `POST /dev/skip-waits`, send a reset code, enter it, set up new keys
+- [ ] Change email, replace a passkey, download data, delete account now and on a date
 - [ ] Dark mode (toggle it in the browser's dev tools or with `Dark.set(true)`)
 - [ ] SSR: `pnpm dev -m ssr`, sign in, reload the account page
 - [ ] The `/examples` page: every tab works

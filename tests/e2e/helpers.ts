@@ -33,12 +33,6 @@ export async function lastPasscode(to: string) {
   return email.body;
 }
 
-/** The code from the newest account recovery email. */
-export async function lastRecoveryCode(to: string) {
-  const email = await lastEmail(to, /Account recovery code/);
-  return email.subject.match(/\d{6}/)![0];
-}
-
 /** POSTs to one of the playground server's /dev helpers. */
 export async function devHelper(path: string) {
   const response = await fetch(`${SERVER}/dev/${path}`, { method: "POST" });
@@ -114,10 +108,7 @@ export async function verifyNewEmail(page: Page, email: string) {
   await passcodeField(page).fill(await lastPasscode(email));
 }
 
-/**
- * From "Create your passkey" to the end of setup: passkey, backup key, backup code.
- * Returns the backup code.
- */
+/** From "Create your passkey" to the end of setup: a passkey, then a backup key. */
 export async function finishSetup(
   page: Page,
   [passkey, backupKey]: PasskeyDevice[],
@@ -139,16 +130,9 @@ export async function finishSetup(
   });
   await page.getByRole("textbox", { name: "Name" }).fill("YubiKey");
   await page.getByRole("button", { name: "Continue" }).click();
-
-  await expect(heading(scope)).toHaveText("Write down your backup code");
-  const code = (await page.getByTestId("backup-code").textContent())!.trim();
-  expect(code).toMatch(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/);
-  await page.getByText("I have written down my backup code").click();
-  await page.getByRole("button", { name: "Finish" }).click();
-  return code;
 }
 
-/** Creates a complete account from the sign-up page. Returns the backup code. */
+/** Creates a complete account from the sign-up page. */
 export async function signUp(
   page: Page,
   devices: PasskeyDevice[],
@@ -166,15 +150,9 @@ export async function signUpAndOpenAccount(
   devices: PasskeyDevice[],
   email: string
 ) {
-  const backupCode = await signUp(
-    page,
-    devices,
-    email,
-    "/sign-up?redirect=/account"
-  );
+  await signUp(page, devices, email, "/sign-up?redirect=/account");
   await expect(page).toHaveURL(/\/account$/);
   await expect(heading(page)).toHaveText("Account");
-  return backupCode;
 }
 
 /** Signs in with a passkey from the sign-in screen. */

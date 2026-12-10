@@ -4,15 +4,15 @@ Better Auth does the heavy lifting on the server: hashing, sessions, rate limits
 
 ## What the extension does
 
-**Passkeys only.** Accounts sign in with a passkey and nothing else: no passcodes, no magic links, no social sign-in to existing accounts. Every account keeps two passkeys (one ideally a FIDO security key) and a backup code, so losing one device never locks anyone out.
+**Passkeys only.** Accounts sign in with a passkey and nothing else: no passcodes, no magic links, no social sign-in to existing accounts. Every account keeps two passkeys (one ideally a FIDO security key), so losing one device never locks anyone out.
 
-**Doesn't reveal who has an account.** The sign-in screen has no email field. Creating an account and starting recovery look exactly the same whether the email has an account or not; the difference is only ever inside the email. Error messages never say "no account found".
+**Doesn't reveal who has an account.** The sign-in screen has no email field. Creating an account looks exactly the same whether the email has an account or not; the difference is only ever inside the email. Error messages never say "no account found".
 
-**Recovery is slow on purpose.** Losing both passkeys takes the emailed code, the written-down backup code, a waiting period (7 days by default) and a team member's approval. The user is emailed as soon as recovery starts, and signing in with a passkey cancels it, so the real owner has days to notice and stop someone who got into their email.
+**Recovery goes through a person, slowly on purpose.** There's no self-service recovery that someone with access to the email inbox could abuse. A user who lost both passkeys writes to support. Support can remove the passkeys at once (for a stolen key), but a reset code can only be sent after a waiting period (7 days by default), and the account emailed when its passkeys are removed, so the real owner has days to notice. Deleting a locked account waits longer (60 days by default).
 
-**Codes are stored as hashes.** The backup code and the Account Security Reset code are random (about 79 bits), shown once, stored as HMAC-SHA-256 with a server-only pepper, and work once.
+**Reset codes are Better Auth's own.** The reset code is the `emailOTP` plugin's code: stored hashed, short-lived, and limited in tries. It only works for a locked account that support approved, during the approval window.
 
-**Passkey checks before sensitive changes.** Changing the email (which is also where recovery emails go), creating a new backup code, and deleting the account all ask for a passkey first, so a stolen session cookie alone can't do them. A new email address must also be confirmed with a code.
+**Passkey checks before sensitive changes.** Changing the email (which is also where reset codes go) and deleting the account both ask for a passkey first, so a stolen session cookie alone can't do them. A new email address must also be confirmed with a code.
 
 **Blocks redirects to other sites.** After sign-in, `?redirect=` only accepts paths inside your app. Links like `/sign-in?redirect=https://evil.example` or `?redirect=//evil.example` go to `routes.afterSignIn` instead.
 
@@ -35,9 +35,8 @@ Better Auth does the heavy lifting on the server: hashing, sessions, rate limits
 - **CORS** that allows only your app's origin, with credentials.
 - **A strong `BETTER_AUTH_SECRET`**, at least 32 characters (`npx auth secret` makes one).
 - **The account security plugin** on your server (see [Server setup](server-setup.md#the-account-security-plugin)). Without it, Better Auth's own passcode sign-in endpoint stays open even though the app no longer shows it.
-- **A `CODE_PEPPER` secret** for hashing backup and reset codes, kept out of the database.
-- **Reviewing recovery requests carefully.** Check the request against what you know about the customer before approving.
-- **Email deliverability**: recovery and reset emails are only as safe as the inbox. Use a reputable email service with SPF and DKIM set up.
+- **Checking support requests carefully.** Confirm the person against what you know about the customer before sending a reset code. Removing passkeys early is safe; sending a code is the step that grants access.
+- **Email deliverability**: reset emails are only as safe as the inbox. Use a reputable email service with SPF and DKIM set up.
 - **Rate limits**: Better Auth has them on by default in production. Keep them on.
 - **Route guards are for user experience, not data protection.** Always check the session or token on your API before returning private data, and that `user.accountStatus` is `"active"`.
 

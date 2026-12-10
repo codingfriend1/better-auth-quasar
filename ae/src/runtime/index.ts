@@ -8,7 +8,7 @@ export {
   useBetterAuthClient,
   type AuthSession,
   type Passkey,
-  type RecoveryRequestSummary
+  type LockedAccount
 } from "./store";
 export { defaultMessages } from "./messages";
 export type { AuthError, AuthResult, ErrorMessageSource } from "./errors";
@@ -39,16 +39,13 @@ export { default as SignInScreen } from "./components/SignInScreen.vue";
 export { default as PasscodeScreen } from "./components/PasscodeScreen.vue";
 export { default as PasskeySetupScreen } from "./components/PasskeySetupScreen.vue";
 export { default as PasskeyNameScreen } from "./components/PasskeyNameScreen.vue";
-export { default as BackupCodeScreen } from "./components/BackupCodeScreen.vue";
-export { default as RecoveryEmailScreen } from "./components/RecoveryEmailScreen.vue";
-export { default as RecoveryCodeScreen } from "./components/RecoveryCodeScreen.vue";
-export { default as RecoveryResultScreen } from "./components/RecoveryResultScreen.vue";
+export { default as LostPasskeysScreen } from "./components/LostPasskeysScreen.vue";
+export { default as ResetEmailScreen } from "./components/ResetEmailScreen.vue";
 export { default as RecoveryReviewQueue } from "./components/RecoveryReviewQueue.vue";
 export { default as ProviderButton } from "./components/ProviderButton.vue";
 export { default as AccountSection } from "./components/AccountSection.vue";
 export { default as AccountEmail } from "./components/AccountEmail.vue";
 export { default as AccountPasskeys } from "./components/AccountPasskeys.vue";
-export { default as AccountBackupCode } from "./components/AccountBackupCode.vue";
 export { default as AccountData } from "./components/AccountData.vue";
 export { default as AccountActions } from "./components/AccountActions.vue";
 export { default as AuthView } from "./components/AuthView.vue";

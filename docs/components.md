@@ -23,24 +23,23 @@ Sign in and account creation, from the email field to the end of passkey setup.
 ### The flow
 
 ```
-Sign in                         Create account
-  Sign in with a passkey ──► done   email ──► 6-digit code ─┐
-  Lost your passkeys?               Continue with Google… ──┤
-        │                                                   ▼
-        │                     1. Create your passkey, name it
-        │                     2. Add your backup key, name it
-        │                     3. Write down your backup code ──► done
-        ▼
-  email ──► 6-digit code ──► backup code ──► Request received
-                                   │          (team review, 7+ days)
-                                   │                 │
-                     "I don't have it"               ▼
-                                   │          emailed Account Security Reset code
-                                   ▼                 │
-        Delete now / Cancel subscription / Wait      └──► steps 1–3 again ──► done
+Sign in                             Create account
+  Sign in with a passkey ──► done     email ──► 6-digit code ─┐
+  Lost your passkeys?                 Continue with Google… ──┤
+        │                                                     ▼
+        ▼                             1. Create your passkey, name it
+  "Email support"                     2. Add your backup key, name it ──► done
+        │                                                     ▲
+        ▼                                                     │
+  Support removes the passkeys now                            │
+  (then waits 7+ days and reviews)                            │
+        │                                                     │
+        ├──► approved: emailed reset code ──► email + code ───┘
+        │
+        └──► not approved: support deletes the account (after 60+ days)
 ```
 
-Signing in with a passkey at any time cancels a pending recovery. Social providers appear only on the create account screen.
+The support steps happen on your side, in `<RecoveryReviewQueue>` or your own tools. Social providers appear only on the create account screen.
 
 When it's done, the user goes to the page they originally wanted (`?redirect=`), or to `routes.afterSignIn`.
 
@@ -163,7 +162,7 @@ When creating an account with a provider is cancelled, or someone uses a provide
 
 ### The link in the reset email
 
-The Account Security Reset email links to `/sign-in?step=reset-code&email=…#code=…`. `<BetterAuthLogin>` opens the reset screen with the email and code filled in (the code travels in the `#fragment`, which browsers never send to servers), so the user only taps Continue.
+The Account Security Reset email can link to `/sign-in?step=reset&email=…#code=…`. `<BetterAuthLogin>` opens the reset code screen with the email and code filled in and checks it straight away (the code travels in the `#fragment`, which browsers never send to servers). Without the link, users choose "Lost your passkeys?", then "I have a reset code".
 
 ## `<BetterAuthAccount>`
 
@@ -183,7 +182,6 @@ It shows these sections:
 | --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | Primary email address | See it; change it after a passkey check and a code sent to the new address                                          | Always                       |
 | Passkeys              | Add, rename and remove. Removing one of the last two asks for a new one first                                       | Passkeys are supported       |
-| Backup code           | See when it was made; create a new one after a passkey check (the old one stops working)                            | Always                       |
 | Your data             | Request a copy of their data                                                                                        | `onDataExportRequest` is set |
 | Sign out / Delete     | Sign out; delete the account now or on a date, after a passkey check; keep an account that's scheduled for deletion | Always                       |
 

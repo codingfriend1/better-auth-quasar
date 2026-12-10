@@ -8,6 +8,9 @@ export default defineBetterAuth({
   // Where your Better Auth server runs
   baseURL: "<%= baseURL %>",
 
+  // Where users who lost their passkeys can write to
+  // supportEmail: "support@example.com",
+
   routes: {
     signIn: "/sign-in",
     account: "/account",

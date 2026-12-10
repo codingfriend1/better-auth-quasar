@@ -31,7 +31,7 @@ test("sign-in offers only a passkey or account recovery", async ({ page }) => {
   );
 });
 
-test("sign up with two passkeys and a backup code, then sign in with either", async ({
+test("sign up with a passkey and a backup key, then sign in with either", async ({
   context,
   page
 }) => {

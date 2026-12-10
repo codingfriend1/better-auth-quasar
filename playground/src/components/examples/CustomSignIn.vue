@@ -19,9 +19,7 @@
     <div class="custom-sign-in__main">
       <SignInScreen v-if="flow.step === 'sign-in' || flow.step === 'sign-up'" />
       <PasscodeScreen
-        v-else-if="
-          flow.step === 'verify-email' || flow.step === 'recovery-verify'
-        "
+        v-else-if="flow.step === 'verify-email' || flow.step === 'reset-verify'"
         :key="flow.step"
       />
       <PasskeySetupScreen
@@ -36,28 +34,19 @@
         "
         :key="flow.step"
       />
-      <BackupCodeScreen v-else-if="flow.step === 'backup-code'" />
-      <RecoveryEmailScreen v-else-if="flow.step === 'recovery-email'" />
-      <RecoveryCodeScreen
-        v-else-if="
-          flow.step === 'recovery-backup-code' || flow.step === 'reset-code'
-        "
-        :key="flow.step"
-      />
-      <RecoveryResultScreen v-else :key="flow.step" />
+      <LostPasskeysScreen v-else-if="flow.step === 'lost-passkeys'" />
+      <ResetEmailScreen v-else-if="flow.step === 'reset-email'" />
     </div>
   </q-card>
 </template>
 
 <script setup lang="ts">
 import {
-  BackupCodeScreen,
+  LostPasskeysScreen,
   PasscodeScreen,
   PasskeyNameScreen,
   PasskeySetupScreen,
-  RecoveryCodeScreen,
-  RecoveryEmailScreen,
-  RecoveryResultScreen,
+  ResetEmailScreen,
   SignInScreen,
   useSignInFlow
 } from "quasar-app-extension-better-auth-quasar";
@@ -75,12 +64,12 @@ const flow = useSignInFlow({
     })
 });
 
-// Sign-up has three setup steps after the email: passkey, backup key, backup code
+// Sign-up has two setup steps after the email: passkey, then backup key
 const progress = computed(() =>
   flow.setupStep
-    ? (flow.setupStep + 1) / 4
-    : flow.step === "verify-email"
-      ? 1 / 4
+    ? (flow.setupStep + 1) / 3
+    : flow.step === "verify-email" || flow.step === "reset-verify"
+      ? 1 / 3
       : 0
 );
 </script>

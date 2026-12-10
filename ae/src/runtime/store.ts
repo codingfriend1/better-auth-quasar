@@ -37,15 +37,15 @@ export interface Passkey {
   deviceType?: string;
 }
 
-/** A recovery request as reviewers see it. */
-export interface RecoveryRequestSummary {
+/** A locked account, as reviewers see it. */
+export interface LockedAccount {
   id: string;
   email: string;
-  status: "awaiting_review" | "approved";
-  createdAt: string;
-  reviewableAt: string;
-  ipAddress?: string | null;
-  userAgent?: string | null;
+  name: string;
+  lockedAt: string;
+  resetAllowedAt: string;
+  deleteAllowedAt: string;
+  resetApprovedUntil?: string | null;
 }
 
 export const useBetterAuthStore = defineStore("better-auth", () => {
@@ -255,11 +255,14 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   // ── Account state ────────────────────────────────────────────────────────
 
   /**
-   * True once sign-up is finished: two passkeys and a backup code.
-   * Signed-in users who haven't finished only see the setup screens.
+   * True once setup is finished: a passkey and a backup key. Signed-in users who
+   * haven't finished (a new account, or after a reset) only see the setup screens.
    */
   const isSetupComplete = computed(
-    () => !!user.value && user.value.accountStatus !== "pending"
+    () =>
+      !!user.value &&
+      user.value.accountStatus !== "pending" &&
+      user.value.accountStatus !== "locked"
   );
 
   // ── Sign up ──────────────────────────────────────────────────────────────
@@ -278,8 +281,11 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     );
   }
 
-  /** Confirms the address with the emailed code. The new account then sets up its passkeys. */
-  async function verifySignUpCode(
+  /**
+   * Signs in with the emailed code: a new account, or one that support approved for
+   * a reset. Either way the user then sets up their passkeys.
+   */
+  async function verifyEmailCode(
     email: string,
     code: string
   ): Promise<AuthResult> {
@@ -315,21 +321,6 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     );
   }
 
-  /** Creates the backup code at the end of sign-up, or a replacement later. Shown once. */
-  async function createBackupCode(): Promise<AuthResult<string>> {
-    const result = await security<{ code: string }>("backup-code", {});
-    if (result.error) return { data: null, error: result.error };
-    await refresh();
-    return { data: result.data.code, error: null };
-  }
-
-  /** Finishes sign-up once both passkeys and the backup code exist. */
-  async function finishSetup(): Promise<AuthResult> {
-    const result = ok(await security("finish-setup", {}));
-    if (!result.error) await refresh();
-    return result;
-  }
-
   // ── Passkeys ─────────────────────────────────────────────────────────────
 
   const passkeysSupported =
@@ -337,7 +328,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
 
   /**
    * Signs in with a passkey. Also used right before sensitive changes
-   * (email, backup code, deletion) to confirm it's really the user.
+   * (email, deletion) to confirm it's really the user.
    * Pass `autoFill: true` to offer passkeys in an email field's suggestions.
    */
   async function signInWithPasskey(
@@ -416,115 +407,60 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     return created;
   }
 
-  // ── Account recovery ─────────────────────────────────────────────────────
+  // ── Reviewers (support team) ─────────────────────────────────────────────
 
-  /** Emails a code to start recovery. Looks the same whether or not the account exists. */
-  async function sendRecoveryCode(email: string): Promise<AuthResult> {
-    const cleaned = cleanEmail(email);
-    if (!cleaned) return failWith("INVALID_EMAIL");
-    return ok(await security("recovery/send-code", { email: cleaned }));
+  /** Locked accounts, oldest first. Uses the admin plugin's listUsers. */
+  async function listLockedAccounts(): Promise<AuthResult<LockedAccount[]>> {
+    const result = await run(
+      () =>
+        client.$fetch<{ users: LockedAccount[] }>("/admin/list-users", {
+          method: "GET",
+          query: {
+            filterField: "accountStatus",
+            filterValue: "locked",
+            sortBy: "lockedAt",
+            sortDirection: "asc",
+            limit: 100
+          }
+        }) as Promise<ClientResponse<{ users: LockedAccount[] }>>
+    );
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: result.data.users, error: null };
   }
 
-  /** Checks the recovery email code (without using it up). */
-  async function checkRecoveryCode(
-    email: string,
-    code: string
-  ): Promise<AuthResult> {
+  /**
+   * Removes every passkey from an account and signs it out everywhere, right away
+   * (e.g. the user reports a stolen security key). Starts the waits before a
+   * reset code can be sent or the account deleted.
+   */
+  async function lockAccount(email: string): Promise<AuthResult> {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return failWith("INVALID_EMAIL");
+    return ok(await security("admin/lock", { email: cleaned }));
+  }
+
+  /**
+   * After the wait: lets a locked account sign in with an emailed code for a few
+   * days, and emails the first code, so the user can set up new passkeys.
+   */
+  async function sendResetCode(email: string): Promise<AuthResult> {
+    return ok(await security("admin/send-reset-code", { email }));
+  }
+
+  /**
+   * After the wait: deletes a locked account whose review failed. The server ends
+   * the subscription first. Uses the admin plugin's removeUser.
+   */
+  async function deleteLockedAccount(userId: string): Promise<AuthResult> {
     return ok(
-      await security("recovery/check-code", {
-        email: cleanEmail(email) ?? email,
-        code: code.replace(/\s+/g, "")
-      })
+      await run(() =>
+        client.$fetch("/admin/remove-user", {
+          method: "POST",
+          body: { userId }
+        })
+      )
     );
-  }
-
-  /**
-   * Files a recovery request with the email code and the written-down backup code.
-   * Resolves with the date a team member can review it.
-   */
-  async function requestRecovery(
-    email: string,
-    code: string,
-    backupCode: string
-  ): Promise<AuthResult<Date>> {
-    const result = await security<{ reviewableAt: string }>(
-      "recovery/request",
-      { email: cleanEmail(email) ?? email, code, backupCode }
-    );
-    return result.error
-      ? { data: null, error: result.error }
-      : { data: new Date(result.data.reviewableAt), error: null };
-  }
-
-  /**
-   * Uses the emailed Account Security Reset code. Removes the old passkeys and
-   * signs in, so the user can set up new ones.
-   */
-  async function redeemResetCode(
-    email: string,
-    resetCode: string
-  ): Promise<AuthResult> {
-    const cleaned = cleanEmail(email);
-    if (!cleaned) return failWith("INVALID_EMAIL");
-    const result = ok(
-      await security("recovery/redeem", { email: cleaned, code: resetCode })
-    );
-    if (!result.error) await refresh();
-    return result;
-  }
-
-  /**
-   * After a failed recovery: "delete" the account now, "cancel-subscription",
-   * or "wait" for automatic deletion. Resolves with the deletion date (null once deleted).
-   */
-  async function giveUpRecovery(
-    email: string,
-    code: string,
-    choice: "delete" | "cancel-subscription" | "wait"
-  ): Promise<AuthResult<Date | null>> {
-    const result = await security<{ deleteAfter: string | null }>(
-      "recovery/give-up",
-      { email: cleanEmail(email) ?? email, code, choice }
-    );
-    if (result.error) return { data: null, error: result.error };
-    return {
-      data: result.data.deleteAfter ? new Date(result.data.deleteAfter) : null,
-      error: null
-    };
-  }
-
-  // ── Reviewers ────────────────────────────────────────────────────────────
-
-  /** Open recovery requests, for team members who review them. */
-  async function listRecoveryRequests(): Promise<
-    AuthResult<RecoveryRequestSummary[]>
-  > {
-    const result = await security<{ requests: RecoveryRequestSummary[] }>(
-      "admin/requests"
-    );
-    return result.error
-      ? { data: null, error: result.error }
-      : { data: result.data.requests, error: null };
-  }
-
-  /** Approves a request after its review wait, which emails the reset code. */
-  async function approveRecovery(requestId: string): Promise<AuthResult> {
-    return ok(await security("admin/approve", { requestId }));
-  }
-
-  /** Denies a request, which schedules the account for deletion. */
-  async function denyRecovery(requestId: string): Promise<AuthResult> {
-    return ok(await security("admin/deny", { requestId }));
-  }
-
-  /**
-   * For accounts that can't sign in at all (e.g. older accounts with no passkey):
-   * removes their passkeys and emails a reset code right away.
-   */
-  async function resetUserPasskeys(email: string): Promise<AuthResult> {
-    const cleaned = cleanEmail(email);
-    if (!cleaned) return failWith("INVALID_EMAIL");
-    return ok(await security("admin/reset-user", { email: cleaned }));
   }
 
   // ── Change email ─────────────────────────────────────────────────────────
@@ -639,10 +575,8 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     signInWithPasskey,
     confirmWithPasskey,
     startSignUp,
-    verifySignUpCode,
+    verifyEmailCode,
     signUpWithProvider,
-    createBackupCode,
-    finishSetup,
 
     // Passkeys
     addPasskey,
@@ -651,18 +585,11 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     removePasskey,
     replacePasskey,
 
-    // Account recovery
-    sendRecoveryCode,
-    checkRecoveryCode,
-    requestRecovery,
-    redeemResetCode,
-    giveUpRecovery,
-
-    // Reviewers
-    listRecoveryRequests,
-    approveRecovery,
-    denyRecovery,
-    resetUserPasskeys,
+    // Reviewers (support team)
+    listLockedAccounts,
+    lockAccount,
+    sendResetCode,
+    deleteLockedAccount,
 
     // Account
     sendEmailChangeCode,

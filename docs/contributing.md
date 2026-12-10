@@ -66,13 +66,13 @@ The test server keeps everything in memory, so restarting it clears all accounts
 GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... pnpm run server
 ```
 
-To try role-protected pages and the recovery review page, make every current user an admin (or one user with `?email=`):
+To try role-protected pages and the support page (`/admin`), make every current user an admin (or one user with `?email=`):
 
 ```bash
 curl -X POST http://localhost:8787/dev/make-admin
 ```
 
-Recovery requests can be reviewed after 7 days. To try the review page right away, start the server with `REVIEW_DELAY_DAYS=0`, or call `POST /dev/reviewable` to make every open request reviewable now.
+Locked accounts wait 7 days before a reset code and 60 days before deletion. To skip the waits, call `POST /dev/skip-waits`.
 
 Other useful commands:
 

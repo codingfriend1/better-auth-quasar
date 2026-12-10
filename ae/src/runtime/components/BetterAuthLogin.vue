@@ -14,12 +14,10 @@
         /></template>
       </SignInScreen>
       <PasscodeScreen
-        v-else-if="
-          flow.step === 'verify-email' || flow.step === 'recovery-verify'
-        "
+        v-else-if="flow.step === 'verify-email' || flow.step === 'reset-verify'"
         :key="flow.step"
       />
-      <!-- New accounts: passkey, backup key, backup code -->
+      <!-- New accounts and resets: a passkey, then a backup key -->
       <PasskeySetupScreen
         v-else-if="
           flow.step === 'create-passkey' || flow.step === 'create-backup-key'
@@ -32,26 +30,14 @@
         "
         :key="flow.step"
       />
-      <BackupCodeScreen
-        v-else-if="flow.step === 'backup-code'"
-        key="backup-code"
-      />
       <!-- Lost your passkeys? -->
-      <RecoveryEmailScreen
-        v-else-if="flow.step === 'recovery-email'"
-        key="recovery-email"
+      <LostPasskeysScreen
+        v-else-if="flow.step === 'lost-passkeys'"
+        key="lost-passkeys"
       />
-      <RecoveryCodeScreen
-        v-else-if="
-          flow.step === 'recovery-backup-code' || flow.step === 'reset-code'
-        "
-        :key="flow.step"
-      />
-      <RecoveryResultScreen
-        v-else-if="
-          flow.step === 'recovery-submitted' || flow.step === 'recovery-failed'
-        "
-        :key="flow.step"
+      <ResetEmailScreen
+        v-else-if="flow.step === 'reset-email'"
+        key="reset-email"
       />
     </Transition>
   </div>
@@ -59,13 +45,11 @@
 
 <script setup lang="ts">
 import type { UiOptions } from "../options";
-import BackupCodeScreen from "./BackupCodeScreen.vue";
+import LostPasskeysScreen from "./LostPasskeysScreen.vue";
 import PasscodeScreen from "./PasscodeScreen.vue";
 import PasskeyNameScreen from "./PasskeyNameScreen.vue";
 import PasskeySetupScreen from "./PasskeySetupScreen.vue";
-import RecoveryCodeScreen from "./RecoveryCodeScreen.vue";
-import RecoveryEmailScreen from "./RecoveryEmailScreen.vue";
-import RecoveryResultScreen from "./RecoveryResultScreen.vue";
+import ResetEmailScreen from "./ResetEmailScreen.vue";
 import SignInScreen from "./SignInScreen.vue";
 import { useSignInFlow, type SignInStep } from "./use-sign-in-flow";
 import { provideUi } from "./use-ui";

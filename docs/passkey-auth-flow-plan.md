@@ -1,5 +1,7 @@
 # Passkey-only sign-up, sign-in and account recovery: plan
 
+> **Update (10 Dec 2026):** backup codes and self-service recovery were dropped. Users who lose both passkeys contact support, who can remove the passkeys at once, send a reset code after a wait, or delete the account after a longer wait. See `authentication-flow.md` for the current flow; the recovery sections below are kept for history.
+
 Status: **draft v3 (10 Dec 2026). Nothing is implemented yet.**
 Replaces the flow in `authentication-flow.md` (emailed passcode sign-in, optional passkeys, magic links).
 

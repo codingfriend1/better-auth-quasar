@@ -1,7 +1,8 @@
 <template>
+  <!-- "I have a reset code": the email first, then the code on the next screen -->
   <AuthView
-    :title="auth.text('recovery.title')"
-    :body="auth.text('recovery.body')"
+    :title="auth.text('resetEmail.title')"
+    :body="auth.text('resetEmail.body')"
     :error="flow.error"
     :focus-title="false"
   >
@@ -20,7 +21,6 @@
         spellcheck="false"
         autocomplete="email"
         :label="auth.text('common.email')"
-        :disable="flow.busy !== null"
         autofocus
         @update:model-value="flow.clearEmailError"
       />
@@ -28,20 +28,13 @@
         type="submit"
         v-bind="buttonProps('main')"
         :label="auth.text('common.continue')"
-        :loading="flow.busy === 'email'"
-      />
-      <q-btn
-        v-bind="buttonProps('secondary')"
-        :label="auth.text('recovery.haveResetCode')"
-        :disable="flow.busy !== null"
-        @click="flow.go('reset-code')"
       />
     </form>
     <template #footer>
       <q-btn
         v-bind="buttonProps('link')"
-        :label="auth.text('recovery.backToSignIn')"
-        @click="flow.go('sign-in')"
+        :label="auth.text('common.back')"
+        @click="flow.go('lost-passkeys')"
       />
     </template>
   </AuthView>
@@ -57,12 +50,12 @@ import { useSignInFlowFromParent } from "./use-sign-in-flow";
 import { useUi } from "./use-ui";
 
 const auth = useBetterAuthStore();
-const flow = useSignInFlowFromParent("RecoveryEmailScreen");
+const flow = useSignInFlowFromParent("ResetEmailScreen");
 const { inputProps, buttonProps } = useUi();
 const emailInput = useTemplateRef<QInput>("emailInput");
 
-async function submit() {
-  await flow.sendRecoveryCode();
+function submit() {
+  flow.enterResetEmail();
   if (flow.error?.code === "INVALID_EMAIL") emailInput.value?.focus();
 }
 </script>

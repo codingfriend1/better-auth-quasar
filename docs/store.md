@@ -13,8 +13,8 @@ const auth = useBetterAuthStore();
 - [Signing in](#signing-in)
 - [Creating an account](#creating-an-account)
 - [Passkeys](#passkeys)
-- [Account recovery](#account-recovery)
-- [Reviewing recovery requests](#reviewing-recovery-requests)
+- [Lost passkeys](#lost-passkeys)
+- [Support team](#support-team)
 - [Account](#account)
 - [Session](#session)
 - [Roles](#roles)
@@ -29,7 +29,7 @@ const auth = useBetterAuthStore();
 | `user`              | `AuthUser \| null`    | The signed-in user: `id`, `email`, `emailVerified`, `name`, `image`, `role`, and any fields your server adds |
 | `session`           | `AuthSession \| null` | The current session: `id`, `expiresAt`, …                                                                    |
 | `isAuthenticated`   | `boolean`             | `true` when someone is signed in                                                                             |
-| `isSetupComplete`   | `boolean`             | `true` once the account has two passkeys and a backup code (`user.accountStatus` isn't `"pending"`)          |
+| `isSetupComplete`   | `boolean`             | `true` once the account has its passkey and backup key (`user.accountStatus` is `"active"`)                  |
 | `isLoading`         | `boolean`             | `true` until the first session check finishes                                                                |
 | `passkeysSupported` | `boolean`             | This browser can use passkeys                                                                                |
 | `canExportData`     | `boolean`             | The app set `onDataExportRequest`                                                                            |
@@ -59,20 +59,19 @@ Errors are understood in both of these shapes:
 
 Common codes:
 
-| Code                  | When                                           |
-| --------------------- | ---------------------------------------------- |
-| `INVALID_EMAIL`       | The email doesn't look valid                   |
-| `INVALID_OTP`         | Wrong emailed code                             |
-| `OTP_EXPIRED`         | The emailed code expired                       |
-| `TOO_MANY_ATTEMPTS`   | Too many wrong codes                           |
-| `TOO_MANY_REQUESTS`   | The server's rate limit was hit                |
-| `AUTH_CANCELLED`      | The user closed the passkey prompt             |
-| `PASSKEY_MINIMUM`     | Removing would leave fewer than two passkeys   |
-| `BACKUP_CODE_INVALID` | Wrong backup code during recovery              |
-| `RESET_CODE_INVALID`  | Wrong Account Security Reset code              |
-| `SESSION_NOT_FRESH`   | A sensitive change needs a passkey check first |
-| `NETWORK_ERROR`       | The server couldn't be reached                 |
-| `SERVER_ERROR`        | The server had a problem                       |
+| Code                | When                                            |
+| ------------------- | ----------------------------------------------- |
+| `INVALID_EMAIL`     | The email doesn't look valid                    |
+| `INVALID_OTP`       | Wrong emailed code                              |
+| `OTP_EXPIRED`       | The emailed code expired                        |
+| `TOO_MANY_ATTEMPTS` | Too many wrong codes                            |
+| `TOO_MANY_REQUESTS` | The server's rate limit was hit                 |
+| `AUTH_CANCELLED`    | The user closed the passkey prompt              |
+| `PASSKEY_MINIMUM`   | Removing would leave fewer than two passkeys    |
+| `REVIEW_TOO_EARLY`  | Support acted before an account's wait was over |
+| `SESSION_NOT_FRESH` | A sensitive change needs a passkey check first  |
+| `NETWORK_ERROR`     | The server couldn't be reached                  |
+| `SERVER_ERROR`      | The server had a problem                        |
 
 The full list is in [Customizing](customizing.md#error-messages).
 
@@ -90,28 +89,25 @@ const { error } = await auth.signInWithPasskey();
 
 ### `confirmWithPasskey()`
 
-The same passkey prompt, used right before sensitive changes (changing the email, a new backup code, deleting the account). The server treats the session as fresh for a few minutes afterwards.
+The same passkey prompt, used right before sensitive changes (changing the email, deleting the account). The server treats the session as fresh for a few minutes afterwards.
 
 ## Creating an account
 
-A new account is: a confirmed email, a passkey, a backup key (a second passkey, ideally a security key), and a backup code the user writes down. Until all four exist the account is `pending`: the server lets it do nothing but finish setting up, and deletes it if it's left unfinished.
+A new account is: a confirmed email, a passkey, and a backup key (a second passkey, ideally a security key). Until both passkeys exist the account is `pending`: the server lets it do nothing but finish setting up, and deletes it if it's left unfinished. The second passkey makes it `active`.
 
-| Action                          | What it does                                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `startSignUp(email)`            | Emails a 6-digit code. If the email already has an account, the server emails a note instead; the screen looks the same |
-| `verifySignUpCode(email, code)` | Confirms the email and creates the `pending` account, signed in                                                         |
-| `signUpWithProvider(provider)`  | Creates the account with a social provider (it confirms the email), then comes back to the setup screens                |
-| `addPasskey(name?)`             | Creates a passkey (see [Passkeys](#passkeys)); call it twice, with a different device the second time                   |
-| `createBackupCode()`            | Returns the backup code, once. The server keeps only a hash                                                             |
-| `finishSetup()`                 | Activates the account once both passkeys and the backup code exist                                                      |
+| Action                         | What it does                                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `startSignUp(email)`           | Emails a 6-digit code. If the email already has an account, the server emails a note instead; the screen looks the same |
+| `verifyEmailCode(email, code)` | Confirms the email and creates the `pending` account, signed in. Also takes a reset code from support                   |
+| `signUpWithProvider(provider)` | Creates the account with a social provider (it confirms the email), then comes back to the setup screens                |
+| `addPasskey(name?)`            | Creates a passkey (see [Passkeys](#passkeys)); call it twice, with a different device the second time                   |
 
 ```ts
 await auth.startSignUp("jane@example.com");
-await auth.verifySignUpCode("jane@example.com", "123456");
+await auth.verifyEmailCode("jane@example.com", "123456");
 await auth.addPasskey("MacBook");
 await auth.addPasskey("YubiKey"); // a different device: the same one can't hold two
-const { data: code } = await auth.createBackupCode(); // show it, ask the user to write it down
-await auth.finishSetup();
+await auth.refresh(); // the account is now active
 ```
 
 ## Passkeys
@@ -131,30 +127,26 @@ const { data: passkeys } = await auth.listPasskeys();
 // [{ id, name, createdAt, deviceType }]
 ```
 
-## Account recovery
+## Lost passkeys
 
-For users who lost both passkeys. They need their email and their backup code, and then a team member's approval after a waiting period (7 days by default, set on the server).
+Users who lost both passkeys contact your support team (the [`supportEmail`](options.md#supportemail) option puts the address on the "Lost your passkeys?" screen). There's no self-service recovery: a person checks every request.
 
-| Action                                     | What it does                                                                                                       |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `sendRecoveryCode(email)`                  | Emails a 6-digit code (only if the account exists; the answer looks the same either way)                           |
-| `checkRecoveryCode(email, code)`           | Checks that code without using it up                                                                               |
-| `requestRecovery(email, code, backupCode)` | Files the request. Returns the date it can be reviewed. The backup code is used up                                 |
-| `redeemResetCode(email, resetCode)`        | Uses the emailed Account Security Reset code: removes the old passkeys and signs in to set up new ones             |
-| `giveUpRecovery(email, code, choice)`      | `"delete"` the account now, `"cancel-subscription"`, or `"wait"` for automatic deletion. Returns the deletion date |
+1. Support removes the account's passkeys right away with `lockAccount(email)`, for example when a security key was stolen. The account is now `locked` and nobody can sign in.
+2. After a waiting period (7 days by default, set on the server), support sends a reset code with `sendResetCode(email)`. It's Better Auth's own emailed sign-in code, and it works only for that account, only for a few days.
+3. The user enters it with `verifyEmailCode(email, code)` (the screens do this under "I have a reset code"), then sets up a new passkey and backup key like a new account.
 
-Signing in with a passkey at any point cancels an open recovery request and a deletion that followed a failed recovery.
+If the review fails, support deletes the account after a longer wait (60 days by default) with `deleteLockedAccount(userId)`. The server ends the subscription first.
 
-## Reviewing recovery requests
+## Support team
 
 For team members with the reviewer role (by default `admin`). `<RecoveryReviewQueue />` uses these.
 
-| Action                       | What it does                                                                                                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `listRecoveryRequests()`     | Open requests, oldest first, with the email, times, IP address and browser                                                         |
-| `approveRecovery(requestId)` | Approves a request after its waiting period, which emails the reset code                                                           |
-| `denyRecovery(requestId)`    | Denies it, which schedules the account for deletion                                                                                |
-| `resetUserPasskeys(email)`   | For an account that can't sign in at all (e.g. an older account with no passkey): removes its passkeys and emails a reset code now |
+| Action                        | What it does                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `listLockedAccounts()`        | Locked accounts with their waits (`lockedAt`, `resetAllowedAt`, `deleteAllowedAt`), via the admin plugin's `listUsers` |
+| `lockAccount(email)`          | Removes every passkey and signs the account out everywhere, now. Starts the waits                                      |
+| `sendResetCode(email)`        | After the wait: lets the account sign in with an emailed code for a few days, and emails the first one                 |
+| `deleteLockedAccount(userId)` | After the longer wait: deletes the account, via the admin plugin's `removeUser`                                        |
 
 ## Account
 
@@ -189,10 +181,6 @@ if (!confirmed.error) await auth.deleteAccount();
 ### `scheduleDeletion(date)` and `cancelDeletion()`
 
 Deletes the account on a date the user picks (call `confirmWithPasskey()` first), and ends the subscription then. `user.deleteAfter` holds the date; `cancelDeletion()` clears it.
-
-### `createBackupCode()`
-
-Also used to replace the backup code from the account page, after `confirmWithPasskey()`. The old code stops working.
 
 ## Session
 

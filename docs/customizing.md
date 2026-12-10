@@ -380,112 +380,74 @@ For something completely your own, every action is also on the [store](store.md)
 | `passkeyName.label`         | Name                                                         |
 | `passkeyName.defaultBackup` | Backup key                                                   |
 
-**backupCode**
+**lostPasskeys**
 
-| Key                   | Default text                                                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `backupCode.title`    | Write down your backup code                                                                                                                                              |
-| `backupCode.body`     | If you ever lose both your passkey and your backup key, you'll need this code to recover your account. Write it down and keep it somewhere safe. We can't show it again. |
-| `backupCode.label`    | Your backup code                                                                                                                                                         |
-| `backupCode.confirm`  | I have written down my backup code                                                                                                                                       |
-| `backupCode.finish`   | Finish                                                                                                                                                                   |
-| `backupCode.fileName` | backup-code.txt                                                                                                                                                          |
-| `backupCode.fileText` | Backup code for {email} {code} Use it only if you lose both your passkey and your backup key.                                                                            |
+| Key                         | Default text                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| `lostPasskeys.title`        | Lost your passkeys?                                                                                |
+| `lostPasskeys.body`         | Our support team can help you get back in. Email us at {email} from the address on your account.   |
+| `lostPasskeys.bodyNoEmail`  | Our support team can help you get back in. Contact us from the email address on your account.      |
+| `lostPasskeys.stepWrite`    | Tell us you lost your passkey and your backup key.                                                 |
+| `lostPasskeys.stepStolen`   | If you think someone else has one of them, say so. We'll remove all your passkeys right away.      |
+| `lostPasskeys.stepWait`     | For your security, we review every request by hand, and there is a waiting period of several days. |
+| `lostPasskeys.stepCode`     | Once approved, we'll email you a reset code to set up new passkeys.                                |
+| `lostPasskeys.emailSupport` | Email support                                                                                      |
+| `lostPasskeys.emailSubject` | I lost my passkeys                                                                                 |
+| `lostPasskeys.haveCode`     | I have a reset code                                                                                |
+| `lostPasskeys.backToSignIn` | Back to sign in                                                                                    |
 
-**recovery**
+**resetEmail**
 
-| Key                      | Default text                                                     |
-| ------------------------ | ---------------------------------------------------------------- |
-| `recovery.title`         | Recover your account                                             |
-| `recovery.body`          | Enter your account email. We'll send a code to confirm it's you. |
-| `recovery.haveResetCode` | I have an Account Security Reset code                            |
-| `recovery.backToSignIn`  | Back to sign in                                                  |
-
-**recoveryBackupCode**
-
-| Key                          | Default text                                                        |
-| ---------------------------- | ------------------------------------------------------------------- |
-| `recoveryBackupCode.title`   | Enter your backup code                                              |
-| `recoveryBackupCode.body`    | Enter the backup code you wrote down when you created your account. |
-| `recoveryBackupCode.label`   | Backup code                                                         |
-| `recoveryBackupCode.missing` | I don't have my backup code                                         |
-
-**recoverySubmitted**
-
-| Key                       | Default text                                                                                                                                                                                                                                                         |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `recoverySubmitted.title` | Request received                                                                                                                                                                                                                                                     |
-| `recoverySubmitted.body`  | For your security, a team member will review this request. This takes until at least {date}. We'll email {email} an Account Security Reset code once it's approved. If you find your passkey or backup key in the meantime, just sign in: that cancels this request. |
-| `recoverySubmitted.done`  | Done                                                                                                                                                                                                                                                                 |
+| Key                | Default text                                                                |
+| ------------------ | --------------------------------------------------------------------------- |
+| `resetEmail.title` | Set up new passkeys                                                         |
+| `resetEmail.body`  | Enter your account email. Next, you'll enter the reset code from our email. |
 
 **resetCode**
 
-| Key               | Default text                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `resetCode.title` | Enter your Account Security Reset code                                                                              |
-| `resetCode.body`  | Enter the reset code from our email. Your old passkeys and backup code will be removed, and you'll set up new ones. |
-| `resetCode.label` | Reset code                                                                                                          |
-
-**recoveryFailed**
-
-| Key                                    | Default text                                                                                                                            |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `recoveryFailed.title`                 | We couldn't recover your account                                                                                                        |
-| `recoveryFailed.body`                  | We weren't able to verify that this account is yours. You can choose what happens next.                                                 |
-| `recoveryFailed.delete`                | Delete my account now                                                                                                                   |
-| `recoveryFailed.deleteConfirmTitle`    | Delete your account?                                                                                                                    |
-| `recoveryFailed.deleteConfirmBody`     | This permanently removes your account and data, and ends your subscription. This can't be undone.                                       |
-| `recoveryFailed.deleteConfirm`         | Yes, delete my account                                                                                                                  |
-| `recoveryFailed.cancelSubscription`    | Cancel my subscription                                                                                                                  |
-| `recoveryFailed.wait`                  | Do nothing                                                                                                                              |
-| `recoveryFailed.waitBody`              | Your account will be deleted automatically on {date}. If you find your passkey or backup key before then, sign in to keep your account. |
-| `recoveryFailed.subscriptionCancelled` | Your subscription was cancelled and you won't be charged again. Your account stays until {date}.                                        |
-| `recoveryFailed.deleted`               | Your account and its data were deleted, and your subscription was ended.                                                                |
+| Key               | Default text                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `resetCode.title` | Enter your reset code                                                                                      |
+| `resetCode.body`  | Enter the {length}-digit Account Security Reset code from our email. If it has expired, ask for a new one. |
 
 **account**
 
-| Key                              | Default text                                                                                       |
-| -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `account.title`                  | Account                                                                                            |
-| `account.emailHeading`           | Primary email address                                                                              |
-| `account.emailBody`              | This email address will be used to contact you if necessary.                                       |
-| `account.verified`               | Verified                                                                                           |
-| `account.verifiedBody`           | This email address has been verified.                                                              |
-| `account.unverified`             | Not verified                                                                                       |
-| `account.changeEmail`            | Change email address                                                                               |
-| `account.passkeysHeading`        | Passkeys                                                                                           |
-| `account.passkeysBody`           | You sign in with a passkey and a backup key. Keep at least two.                                    |
-| `account.addPasskey`             | Add passkey                                                                                        |
-| `account.passkeyAdded`           | Passkey added.                                                                                     |
-| `account.passkeyCreated`         | Added {date}                                                                                       |
-| `account.passkeyUnnamed`         | Passkey                                                                                            |
-| `account.renamePasskey`          | Rename                                                                                             |
-| `account.renamePasskeyTitle`     | Rename passkey                                                                                     |
-| `account.passkeyName`            | Name                                                                                               |
-| `account.save`                   | Save                                                                                               |
-| `account.removePasskey`          | Remove                                                                                             |
-| `account.removePasskeyTitle`     | Remove this passkey?                                                                               |
-| `account.removePasskeyBody`      | You won't be able to sign in with {name} anymore.                                                  |
-| `account.removePasskeyConfirm`   | Remove passkey                                                                                     |
-| `account.replacePasskeyTitle`    | Create a new passkey first                                                                         |
-| `account.replacePasskeyBody`     | You need two passkeys to keep your account safe. Create a new one now, or {name} won't be removed. |
-| `account.replacePasskeyConfirm`  | Create new passkey                                                                                 |
-| `account.keepPasskey`            | Keep this passkey                                                                                  |
-| `account.passkeyReplaced`        | {name} was replaced with your new passkey.                                                         |
-| `account.backupCodeHeading`      | Backup code                                                                                        |
-| `account.backupCodeBody`         | Your backup code was created on {date}. You need it only if you lose both passkeys.                |
-| `account.backupCodeNew`          | Create a new backup code                                                                           |
-| `account.backupCodeConfirmTitle` | Create a new backup code?                                                                          |
-| `account.backupCodeConfirmBody`  | Your current backup code will stop working. Confirm with your passkey to continue.                 |
-| `account.backupCodeDone`         | Your new backup code is ready. The old one no longer works.                                        |
-| `account.confirmWithPasskey`     | Confirm with passkey                                                                               |
-| `account.dataHeading`            | Your data                                                                                          |
-| `account.downloadData`           | Download your data                                                                                 |
-| `account.signOut`                | Sign out                                                                                           |
-| `account.deleteAccount`          | Delete account                                                                                     |
-| `account.deletionScheduled`      | Your account will be deleted on {date}.                                                            |
-| `account.cancelDeletion`         | Keep my account                                                                                    |
-| `account.deletionCancelled`      | Your account will not be deleted.                                                                  |
+| Key                             | Default text                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `account.title`                 | Account                                                                                            |
+| `account.emailHeading`          | Primary email address                                                                              |
+| `account.emailBody`             | This email address will be used to contact you if necessary.                                       |
+| `account.verified`              | Verified                                                                                           |
+| `account.verifiedBody`          | This email address has been verified.                                                              |
+| `account.unverified`            | Not verified                                                                                       |
+| `account.changeEmail`           | Change email address                                                                               |
+| `account.passkeysHeading`       | Passkeys                                                                                           |
+| `account.passkeysBody`          | You sign in with a passkey and a backup key. Keep at least two.                                    |
+| `account.addPasskey`            | Add passkey                                                                                        |
+| `account.passkeyAdded`          | Passkey added.                                                                                     |
+| `account.passkeyCreated`        | Added {date}                                                                                       |
+| `account.passkeyUnnamed`        | Passkey                                                                                            |
+| `account.renamePasskey`         | Rename                                                                                             |
+| `account.renamePasskeyTitle`    | Rename passkey                                                                                     |
+| `account.passkeyName`           | Name                                                                                               |
+| `account.save`                  | Save                                                                                               |
+| `account.removePasskey`         | Remove                                                                                             |
+| `account.removePasskeyTitle`    | Remove this passkey?                                                                               |
+| `account.removePasskeyBody`     | You won't be able to sign in with {name} anymore.                                                  |
+| `account.removePasskeyConfirm`  | Remove passkey                                                                                     |
+| `account.replacePasskeyTitle`   | Create a new passkey first                                                                         |
+| `account.replacePasskeyBody`    | You need two passkeys to keep your account safe. Create a new one now, or {name} won't be removed. |
+| `account.replacePasskeyConfirm` | Create new passkey                                                                                 |
+| `account.keepPasskey`           | Keep this passkey                                                                                  |
+| `account.passkeyReplaced`       | {name} was replaced with your new passkey.                                                         |
+| `account.confirmWithPasskey`    | Confirm with passkey                                                                               |
+| `account.dataHeading`           | Your data                                                                                          |
+| `account.downloadData`          | Download your data                                                                                 |
+| `account.signOut`               | Sign out                                                                                           |
+| `account.deleteAccount`         | Delete account                                                                                     |
+| `account.deletionScheduled`     | Your account will be deleted on {date}.                                                            |
+| `account.cancelDeletion`        | Keep my account                                                                                    |
+| `account.deletionCancelled`     | Your account will not be deleted.                                                                  |
 
 **changeEmail**
 
@@ -519,19 +481,27 @@ For something completely your own, every action is also on the [store](store.md)
 
 **review**
 
-| Key                     | Default text                                                                                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `review.title`          | Account recovery requests                                                                                                                    |
-| `review.empty`          | No open requests.                                                                                                                            |
-| `review.requested`      | Requested {date}                                                                                                                             |
-| `review.reviewableFrom` | Can be reviewed from {date}                                                                                                                  |
-| `review.approved`       | Approved: reset code sent                                                                                                                    |
-| `review.approve`        | Approve                                                                                                                                      |
-| `review.deny`           | Deny                                                                                                                                         |
-| `review.resetHeading`   | Reset an account                                                                                                                             |
-| `review.resetBody`      | For an account that can't sign in at all, such as an older account with no passkey. Removes its passkeys and emails a reset code right away. |
-| `review.resetSubmit`    | Reset passkeys and send code                                                                                                                 |
-| `review.resetDone`      | A reset code was emailed to {email}.                                                                                                         |
+| Key                         | Default text                                                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `review.title`              | Locked accounts                                                                                                                                                        |
+| `review.empty`              | No locked accounts.                                                                                                                                                    |
+| `review.lockHeading`        | Remove an account's passkeys                                                                                                                                           |
+| `review.lockBody`           | For a user who lost their passkeys or thinks they were stolen. Removes every passkey and signs the account out everywhere, right away. Then the waiting periods start. |
+| `review.lockSubmit`         | Remove passkeys                                                                                                                                                        |
+| `review.lockConfirmTitle`   | Remove every passkey?                                                                                                                                                  |
+| `review.lockConfirmBody`    | Nobody will be able to sign in to {email} until you send a reset code.                                                                                                 |
+| `review.lockDone`           | The passkeys of {email} were removed.                                                                                                                                  |
+| `review.lockedOn`           | Passkeys removed {date}                                                                                                                                                |
+| `review.resetFrom`          | Reset code from {date}                                                                                                                                                 |
+| `review.codeSent`           | Reset code sent, works until {date}                                                                                                                                    |
+| `review.deleteFrom`         | Can be deleted from {date}                                                                                                                                             |
+| `review.sendCode`           | Send reset code                                                                                                                                                        |
+| `review.resendCode`         | Send another code                                                                                                                                                      |
+| `review.codeDone`           | A reset code was emailed to {email}.                                                                                                                                   |
+| `review.delete`             | Delete account                                                                                                                                                         |
+| `review.deleteConfirmTitle` | Delete this account?                                                                                                                                                   |
+| `review.deleteConfirmBody`  | This ends the subscription of {email} and permanently deletes the account and its data. It can't be undone.                                                            |
+| `review.deleteDone`         | The account of {email} was deleted.                                                                                                                                    |
 
 ## Error messages
 
@@ -556,16 +526,11 @@ Codes are matched in any style, so `INVALID_OTP`, `invalid_otp` and `invalid-otp
 | `PASSKEY_NOT_FOUND`                         | That passkey isn't registered with any account. Try another, or choose Lost your passkeys?                 |
 | `PASSKEYS_NOT_SUPPORTED`                    | This browser can't use passkeys. Please use an up-to-date browser such as Safari, Chrome, Edge or Firefox. |
 | `PASSKEY_MINIMUM`                           | Your account needs two passkeys. Create a new one before removing this one.                                |
-| `PASSKEYS_REQUIRED`                         | Please create both passkeys first.                                                                         |
-| `ACCOUNT_SETUP_INCOMPLETE`                  | Please finish setting up your passkeys and backup code first.                                              |
-| `BACKUP_CODE_REQUIRED`                      | Please create your backup code first.                                                                      |
-| `BACKUP_CODE_INVALID`                       | That backup code doesn't match. Check it and try again.                                                    |
-| `RESET_CODE_INVALID`                        | That reset code doesn't match. Check the email and try again.                                              |
-| `RESET_CODE_EXPIRED`                        | This reset code has expired or was tried too many times. Please start account recovery again.              |
+| `ACCOUNT_SETUP_INCOMPLETE`                  | Please finish setting up your passkeys first.                                                              |
 | `USE_PASSKEY_TO_SIGN_IN`                    | You already have an account. Sign in with your passkey.                                                    |
 | `INVALID_DELETION_DATE`                     | Please choose a date in the future.                                                                        |
-| `REVIEW_TOO_EARLY`                          | This request can't be reviewed yet.                                                                        |
-| `REQUEST_NOT_FOUND`                         | This request was already handled.                                                                          |
+| `REVIEW_TOO_EARLY`                          | The waiting period for this account isn't over yet.                                                        |
+| `ACCOUNT_NOT_LOCKED`                        | Remove this account's passkeys first, then wait for the review period.                                     |
 | `USER_NOT_FOUND`                            | No account was found for that email address.                                                               |
 | `SESSION_NOT_FRESH`                         | For your security, please confirm with your passkey before making this change.                             |
 | `SESSION_EXPIRED`                           | Your session has expired. Please sign in again.                                                            |

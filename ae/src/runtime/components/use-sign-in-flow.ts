@@ -30,22 +30,17 @@ export type SignInStep =
   | "name-passkey"
   | "create-backup-key"
   | "name-backup-key"
-  | "backup-code"
   // Lost your passkeys?
-  | "recovery-email"
-  | "recovery-verify"
-  | "recovery-backup-code"
-  | "recovery-submitted"
-  | "reset-code"
-  | "recovery-failed";
+  | "lost-passkeys"
+  | "reset-email"
+  | "reset-verify";
 
-/** Which step of the three-step setup a screen belongs to. */
+/** Which step of the two-step setup a screen belongs to. */
 export const setupSteps: Partial<Record<SignInStep, number>> = {
   "create-passkey": 1,
   "name-passkey": 1,
   "create-backup-key": 2,
-  "name-backup-key": 2,
-  "backup-code": 3
+  "name-backup-key": 2
 };
 
 export interface SignInFlowOptions {
@@ -69,7 +64,7 @@ const flowKey: InjectionKey<SignInFlow> = Symbol(
 );
 
 /**
- * The whole sign-in, sign-up and recovery flow without any markup: which screen is
+ * The whole sign-in, sign-up and reset flow without any markup: which screen is
  * showing, the email, errors, and every action. The screens placed in this
  * component's template use it automatically.
  *
@@ -88,18 +83,10 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
   const shouldRedirect = () => toValue(options.redirect) ?? true;
 
   const step = shallowRef<SignInStep>(firstView());
-  /** The email typed on the sign-up, recovery or reset screen. */
+  /** The email typed on the sign-up or reset screen. */
   const email = shallowRef("");
-  /** The emailed recovery code, kept for the next recovery steps. */
-  const recoveryCode = shallowRef("");
   /** The passkey being named. */
   const newPasskey = shallowRef<Passkey | null>(null);
-  /** The backup code to write down. Exists only in memory, only until the user finishes. */
-  const backupCode = shallowRef<string | null>(null);
-  /** When a recovery request can be reviewed. */
-  const reviewableAt = shallowRef<Date | null>(null);
-  /** When the account will be deleted, after giving up on recovery. */
-  const deleteAfter = shallowRef<Date | null>(null);
   /** The reset code from the emailed link, if the user came from it. */
   const resetCode = shallowRef("");
 
@@ -113,7 +100,7 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
 
   /** Back to where the email was typed. */
   function back() {
-    if (step.value === "recovery-verify") go("recovery-email");
+    if (step.value === "reset-verify") go("reset-email");
     else if (step.value === "verify-email") go("sign-up");
     else go(firstView());
   }
@@ -167,26 +154,19 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     return action.run(provider, () => auth.signUpWithProvider(provider));
   }
 
-  /** For PasscodeScreen: checks the code on the sign-up or recovery screen. */
+  /** For PasscodeScreen: signs in with the emailed code (sign-up or reset), then sets up passkeys. */
   async function verifyCode(code: string): Promise<AuthResult> {
-    if (step.value === "recovery-verify") {
-      const result = await auth.checkRecoveryCode(email.value, code);
-      if (!result.error) {
-        recoveryCode.value = code;
-        go("recovery-backup-code");
-      }
-      return result;
+    const result = await auth.verifyEmailCode(email.value, code);
+    if (!result.error) {
+      resetCode.value = "";
+      await resumeSetup();
     }
-    const result = await auth.verifySignUpCode(email.value, code);
-    if (!result.error) await resumeSetup();
     return result;
   }
 
   /** For PasscodeScreen: sends a new code. */
   function resendCode(): Promise<AuthResult> {
-    return step.value === "recovery-verify"
-      ? auth.sendRecoveryCode(email.value)
-      : auth.startSignUp(email.value);
+    return auth.startSignUp(email.value);
   }
 
   /** Picks up setup where it stopped, from what the server already has. */
@@ -195,7 +175,7 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     const count = passkeys.data?.length ?? 0;
     if (count === 0) go("create-passkey");
     else if (count === 1) go("create-backup-key");
-    else await showBackupCode();
+    else await finishSetup();
   }
 
   async function createPasskey() {
@@ -216,78 +196,26 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
       if (!renamed) return;
     }
     newPasskey.value = null;
-    if (backup) await showBackupCode();
+    if (backup) await finishSetup();
     else go("create-backup-key");
   }
 
-  async function showBackupCode() {
-    const result = await action.run("backup-code", () =>
-      auth.createBackupCode()
-    );
-    if (!result || result.error) return;
-    backupCode.value = result.data;
-    go("backup-code");
-  }
-
+  /** The server activates the account with the second passkey: load it and move on. */
   async function finishSetup() {
-    if (await attempt("finish", () => auth.finishSetup())) {
-      backupCode.value = null;
-      finish();
-    }
+    await auth.refresh();
+    finish();
   }
 
   // ── Lost your passkeys? ───────────────────────────────────────────────────
 
   function startRecovery() {
-    go("recovery-email");
+    go("lost-passkeys");
   }
 
-  async function sendRecoveryCode() {
+  /** "I have a reset code": support already emailed it, so just ask for the email first. */
+  function enterResetEmail() {
     if (!checkedEmail()) return;
-    action.clear();
-    if (await attempt("email", () => auth.sendRecoveryCode(email.value)))
-      go("recovery-verify");
-  }
-
-  async function submitBackupCode(code: string) {
-    const result = await action.run("recover", () =>
-      auth.requestRecovery(email.value, recoveryCode.value, code)
-    );
-    if (!result) return;
-    if (result.error) {
-      // Out of tries: the user can still choose what happens to the account
-      if (result.error.code === "TOO_MANY_ATTEMPTS") go("recovery-failed");
-      return;
-    }
-    reviewableAt.value = result.data;
-    go("recovery-submitted");
-  }
-
-  function noBackupCode() {
-    go("recovery-failed");
-  }
-
-  async function redeemResetCode(code: string) {
-    if (!checkedEmail()) return;
-    if (await attempt("reset", () => auth.redeemResetCode(email.value, code))) {
-      resetCode.value = "";
-      await resumeSetup();
-    }
-  }
-
-  async function giveUp(choice: "delete" | "cancel-subscription" | "wait") {
-    const result = await action.run(choice, () =>
-      auth.giveUpRecovery(email.value, recoveryCode.value, choice)
-    );
-    if (!result || result.error) return;
-    deleteAfter.value = result.data;
-    const date = result.data ? formatDate(result.data) : "";
-    action.notice.value =
-      choice === "delete"
-        ? auth.text("recoveryFailed.deleted")
-        : choice === "cancel-subscription"
-          ? auth.text("recoveryFailed.subscriptionCancelled", { date })
-          : auth.text("recoveryFailed.waitBody", { date });
+    go("reset-verify");
   }
 
   function finish() {
@@ -322,13 +250,13 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
       // Already signed in (e.g. opened the sign-in page from a bookmark): move on
       void router.replace(redirectTo.value);
       return;
-    } else if (query.step === "reset-code") {
+    } else if (query.step === "reset") {
       // From the Account Security Reset email: the code is in the #fragment
       if (typeof query.email === "string") email.value = query.email;
       const fromLink = new URLSearchParams(route.hash.slice(1)).get("code");
       if (fromLink) resetCode.value = fromLink;
       void router.replace({ query: {}, hash: "" });
-      go("reset-code");
+      go(email.value ? "reset-verify" : "reset-email");
     }
 
     // Errors coming back from a social provider (?error=CODE)
@@ -349,29 +277,15 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     autoFillActive = false;
   });
 
-  function formatDate(value: Date) {
-    return value.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "long",
-      day: "numeric"
-    });
-  }
-
   const flow = reactive({
     /** The screen to show. */
     step,
-    /** 1, 2 or 3 during account setup, otherwise null. */
+    /** 1 or 2 during account setup, otherwise null. */
     setupStep: computed(() => setupSteps[step.value] ?? null),
-    /** The email typed on the sign-up, recovery or reset screen. */
+    /** The email typed on the sign-up or reset screen. */
     email,
     /** The passkey being named. */
     newPasskey,
-    /** The backup code to write down, during setup. */
-    backupCode,
-    /** When a recovery request can be reviewed. */
-    reviewableAt,
-    /** When the account will be deleted, after giving up on recovery. */
-    deleteAfter,
     /** A reset code from the emailed link, to fill in. */
     resetCode,
     /** Name of the action in progress, or null. */
@@ -389,7 +303,6 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     ),
     /** Where the user goes after signing in. */
     redirectTo,
-    formatDate,
     go,
     back,
     clearEmailError,
@@ -400,13 +313,8 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     resendCode,
     createPasskey,
     namePasskey,
-    finishSetup,
     startRecovery,
-    sendRecoveryCode,
-    submitBackupCode,
-    noBackupCode,
-    redeemResetCode,
-    giveUp,
+    enterResetEmail,
     finish
   });
 

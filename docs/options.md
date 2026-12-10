@@ -13,6 +13,7 @@ export default defineBetterAuth({
 - [`baseURL`](#baseurl)
 - [`basePath`](#basepath)
 - [`signInMethods`](#signinmethods)
+- [`supportEmail`](#supportemail)
 - [`routes`](#routes)
 - [`routeGuards`](#routeguards)
 - [`getRoles`](#getroles)
@@ -60,6 +61,17 @@ Accounts always sign in with a passkey. This option only lists the social provid
 signInMethods: {
   socialProviders: ["google", "apple"];
 }
+```
+
+## `supportEmail`
+
+Where users who lost both passkeys write to. The "Lost your passkeys?" screen shows it with an "Email support" button. Without it, the screen asks users to contact support without an address.
+
+- Type: `string`
+- Default: none
+
+```ts
+supportEmail: "support@example.com";
 ```
 
 ## `routes`
@@ -208,6 +220,7 @@ export default defineBetterAuth({
   signInMethods: {
     socialProviders: ["google", "microsoft", "apple", "github"]
   },
+  supportEmail: "support@example.com",
 
   routes: {
     signIn: "/sign-in",

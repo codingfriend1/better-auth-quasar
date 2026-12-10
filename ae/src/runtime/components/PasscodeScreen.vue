@@ -1,7 +1,7 @@
 <template>
   <AuthView
-    :title="auth.text('passcode.title')"
-    :body="auth.text('passcode.body', { length })"
+    :title="auth.text(isReset ? 'resetCode.title' : 'passcode.title')"
+    :body="auth.text(isReset ? 'resetCode.body' : 'passcode.body', { length })"
     :error="action.error.value ?? flow?.error"
     :notice="action.notice.value ?? flow?.notice"
     :level="level"
@@ -119,7 +119,10 @@ const action = useAuthAction();
 const length = auth.options.passcodeLength;
 const inputId = useId();
 const input = useTemplateRef<HTMLInputElement>("input");
-const code = shallowRef("");
+/** Entering the Account Security Reset code that support emailed. */
+const isReset = computed(() => flow?.step === "reset-verify");
+// A code from the emailed link is filled in
+const code = shallowRef(isReset.value ? (flow?.resetCode ?? "") : "");
 const cooldown = shallowRef(RESEND_COOLDOWN);
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -170,8 +173,11 @@ async function resendCode() {
 }
 
 onMounted(() => {
-  startCooldown();
+  // Support's email already holds a code, so the user can ask for another right away
+  if (isReset.value) cooldown.value = 0;
+  else startCooldown();
   input.value?.focus();
+  if (code.value.length === length) void submit();
 });
 
 onBeforeUnmount(() => clearInterval(timer));

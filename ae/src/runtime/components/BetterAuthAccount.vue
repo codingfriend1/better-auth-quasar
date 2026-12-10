@@ -5,7 +5,6 @@
       <slot name="before-sections" />
       <AccountEmail />
       <AccountPasskeys />
-      <AccountBackupCode />
       <AccountData />
       <slot name="after-sections" />
       <AccountActions />
@@ -17,7 +16,6 @@
 import type { UiOptions } from "../options";
 import { useBetterAuthStore } from "../store";
 import AccountActions from "./AccountActions.vue";
-import AccountBackupCode from "./AccountBackupCode.vue";
 import AccountData from "./AccountData.vue";
 import AccountEmail from "./AccountEmail.vue";
 import AccountPasskeys from "./AccountPasskeys.vue";

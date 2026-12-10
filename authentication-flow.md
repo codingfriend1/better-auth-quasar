@@ -1,6 +1,6 @@
 - # Authentication & Account Management Flow
 
-  Users sign in only with passkeys. Every account has two: a passkey on the user's device and a backup key (ideally a FIDO security key). Each account also has one backup code the user writes down. Email codes are used only to verify an email address, never to sign in.
+  Users sign in only with passkeys. Every account has two: a passkey on the user's device and a backup key (ideally a FIDO security key). Email codes only verify an email address, or carry a reset code from support; they never sign in to an active account.
 
   ## Sign-in Screen
 
@@ -22,27 +22,37 @@
   3. **Create your passkey.** The device asks for face, fingerprint or screen lock.
   4. **Name this passkey.** For example "MacBook".
   5. **Add your backup key.** A security key such as a YubiKey, or another phone or computer.
-  6. **Name your backup key.** For example "YubiKey on keyring".
-  7. **Write down your backup code.** Shown once, with Copy, Download and Print. The user ticks "I have written down my backup code" and taps Finish. The server stores only a keyed hash.
+  6. **Name your backup key.** For example "YubiKey on keyring". The account is now active.
 
-  ## Lost Your Passkeys? (Account Recovery)
+  ## Lost Your Passkeys?
 
-  1. **Recover your account.** Email field. The server emails a 6-digit code.
-  2. **Check your email.** Enter the code.
-  3. **Enter your backup code.** Or "I don't have my backup code", which goes to the failure options.
-  4. **Request received.** A team member reviews the request. This takes at least 7 days (developer configurable). The user can still sign in with a passkey they find in the meantime, which cancels the request.
-  5. A team member approves the request on the review page. The server removes the old passkeys and backup code and emails an **Account Security Reset code** with a button that opens the right screen.
-  6. **Enter your Account Security Reset code.** The user then creates and names a new passkey and backup key and writes down a new backup code, as in account creation.
+  There is no self-service recovery. The screen sends the user to the support team.
 
-  Existing accounts with no passkey use the same reset code: a team member chooses "Reset passkeys and send code" on the review page, and the emailed code alone lets the user set up new passkeys.
+  **Title:** Lost your passkeys?
+  **Body:** Our support team can help you get back in. Email us at support@example.com from the address on your account.
 
-  ### If Recovery Fails
+  1. Tell us you lost your passkey and your backup key.
+  2. If you think someone else has one of them, say so. We'll remove all your passkeys right away.
+  3. For your security, we review every request by hand, and there is a waiting period of several days.
+  4. Once approved, we'll email you a reset code to set up new passkeys.
 
-  When the backup code is missing or wrong, or a team member denies the request, the user chooses:
+  - Button: Email support (opens the user's email app)
+  - Button: I have a reset code
+  - Link: Back to sign in
 
-  - Delete my account now
-  - Cancel my subscription (the account stays until the deletion date)
-  - Do nothing: the account is deleted automatically after a grace period (60 days by default, developer configurable). Signing in with a passkey before then keeps the account.
+  ### What support does
+
+  1. **Remove passkeys.** Right away, for example when a security key was stolen. Every passkey is removed, every session is signed out, and the user is emailed. The account is now locked.
+  2. **Send reset code.** Only after a waiting period (7 days by default, developer configurable). The user can sign in with emailed codes for 7 days and gets the first one, with a link that fills it in.
+  3. **Delete account.** If the review fails, only after a longer wait (60 days by default). The subscription is ended first.
+
+  ### I have a reset code
+
+  1. **Set up new passkeys.** Email field, Continue.
+  2. **Enter your reset code.** The 6-digit code from support's email, with Resend code if it expired.
+  3. The user creates and names a new passkey and backup key, as in account creation.
+
+  Existing accounts with no passkey are locked with no wait, so support can send them a reset code straight away.
 
   ## Inactive Accounts
 
@@ -59,10 +69,6 @@
   ### Passkeys
 
   Add, rename and remove passkeys. The account always keeps at least two. Removing one of the last two asks the user to create a new one first; if they don't, nothing is removed.
-
-  ### Backup Code
-
-  Shows when the backup code was created. "Create a new backup code" asks for a passkey, shows the new code once, and the old one stops working.
 
   ### Your Data
 
