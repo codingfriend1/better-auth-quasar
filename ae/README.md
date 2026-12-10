@@ -14,8 +14,12 @@ Everything is also available from a Pinia store, so you can build your own scree
 - **Passkeys.** Face ID, Touch ID, Windows Hello and security keys. Offered right after the first sign-in.
 - **Magic links.** "Email me a sign-in link instead" for people who'd rather click than type.
 - **Social sign-in.** Google, Microsoft, Apple and GitHub with their logos, as full buttons or a compact row of logos, plus any other provider Better Auth supports.
-- **Account page.** Change email, add, rename and remove passkeys, download data, sign out, delete account.
+- **Passkey-only accounts, if users want.** An "Allow one-time passcodes sent to your email" switch on the account page. Turned off, the account signs in with a passkey only, and a user who loses their passkeys emails your support team, who can turn passcodes back on.
+- **Account page.** Change email, add, rename and remove passkeys, the email passcode switch, download data, sign out, delete account.
 - **Pinia store.** `user`, `isAuthenticated`, `hasRole()` and one plain-named action for every step.
+- **Bot checks.** Cloudflare Turnstile, reCAPTCHA or hCaptcha before any email is sent, matching Better Auth's `captcha()` plugin. Invisible unless the provider needs a click.
+- **Sudo mode.** Changes that need a recent sign-in can ask for the passkey and carry on.
+- **Admin store.** `useBetterAuthAdmin()` lists, bans, unbans and updates users through Better Auth's admin plugin.
 - **Route guards.** Protect pages with `meta: { requiresAuth: true }` or `meta: { roles: ["admin"] }`.
 - **JWTs.** `getToken()` gives you a token for calling your own APIs.
 - **Looks at home.** Uses your Quasar brand colors and dark mode. One `ui` option switches between Quasar's field styles, rounded or square corners, and a dense size. Every word can be changed or translated.
