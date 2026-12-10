@@ -106,7 +106,7 @@ export const auth = betterAuth({
     // Issues JWTs for getToken()
     jwt(),
     // Gives users a `role` field so hasRole() and `meta.roles` can be tried,
-    // and lets support turn email passcodes back on (POST /admin/update-user)
+    // and lets support turn email passcodes back on (POST /api/admin/update-user)
     admin(),
     // "Allow one-time passcodes sent to your email" on the account page
     emailSignInSwitch()
@@ -144,6 +144,10 @@ createServer((req, res) => {
     res.writeHead(email ? 200 : 404, { "Content-Type": "application/json" });
     res.end(JSON.stringify(email ?? null));
     return;
+  }
+  if (req.url?.startsWith("/api/admin/")) {
+    // The admin plugin's endpoints, served at /api/admin (the app's default adminPath)
+    req.url = req.url.replace("/api/admin/", "/api/auth/admin/");
   }
   void handleAuth(req, res);
 }).listen(PORT, () => {

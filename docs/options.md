@@ -12,6 +12,7 @@ export default defineBetterAuth({
 
 - [`baseURL`](#baseurl)
 - [`basePath`](#basepath)
+- [`adminPath`](#adminpath)
 - [`signInMethods`](#signinmethods)
 - [`routes`](#routes)
 - [`routeGuards`](#routeguards)
@@ -46,6 +47,19 @@ The path where Better Auth is mounted on your server.
 
 ```ts
 basePath: "/auth";
+```
+
+## `adminPath`
+
+The path where your server serves the admin plugin's endpoints (`list-users`, `update-user`), used by [`enableEmailSignInFor()`](store.md#enableemailsigninforemail). Requests go to `baseURL` + `adminPath`.
+
+- Type: `string`
+- Default: `"/api/admin"`
+
+Better Auth itself serves them under `basePath` (`/api/auth/admin`). Either forward `/api/admin/*` there on your server, or point `adminPath` at Better Auth's own path:
+
+```ts
+adminPath: "/api/auth/admin";
 ```
 
 ## `signInMethods`

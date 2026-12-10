@@ -14,6 +14,12 @@ export interface BetterAuthQuasarOptions {
   /** Path where Better Auth is mounted on the server. Default: "/api/auth". */
   basePath?: string;
 
+  /**
+   * Path where the admin plugin's endpoints are served (list-users, update-user),
+   * used by `enableEmailSignInFor()`. Default: "/api/admin".
+   */
+  adminPath?: string;
+
   /** Turn optional sign-in methods on or off. The emailed code is always available. */
   signInMethods?: {
     /** Sign in with a passkey (Face ID, Touch ID, Windows Hello, security key). Default: true. */
@@ -158,6 +164,7 @@ export function resolveOptions(options: BetterAuthQuasarOptions) {
   return {
     baseURL: options.baseURL?.replace(/\/+$/, ""),
     basePath: options.basePath ?? "/api/auth",
+    adminPath: (options.adminPath ?? "/api/admin").replace(/\/+$/, ""),
     signInMethods: {
       passkey: options.signInMethods?.passkey ?? true,
       magicLink: options.signInMethods?.magicLink ?? true,

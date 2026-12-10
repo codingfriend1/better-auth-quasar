@@ -6,6 +6,7 @@ describe("resolveOptions", () => {
   it("fills in every default", () => {
     const options = resolveOptions({});
     expect(options.basePath).toBe("/api/auth");
+    expect(options.adminPath).toBe("/api/admin");
     expect(options.passcodeLength).toBe(6);
     expect(options.signInMethods).toEqual({
       passkey: true,
@@ -22,6 +23,12 @@ describe("resolveOptions", () => {
       socialButtons: "full",
       dark: null
     });
+  });
+
+  it("removes trailing slashes from adminPath", () => {
+    expect(resolveOptions({ adminPath: "/auth/admin/" }).adminPath).toBe(
+      "/auth/admin"
+    );
   });
 
   it("removes trailing slashes from baseURL", () => {

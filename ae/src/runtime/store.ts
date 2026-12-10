@@ -363,14 +363,15 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   /**
    * For your support team (the admin role): turns email passcodes back on for an
    * account, so its owner can sign in with a code and add a new passkey.
-   * Uses the admin plugin's listUsers and updateUser.
+   * Uses the admin plugin's listUsers and updateUser, at `adminPath`.
    */
   async function enableEmailSignInFor(email: string): Promise<AuthResult> {
     const cleaned = cleanEmail(email);
     if (!cleaned) return failWith("INVALID_EMAIL");
+    const adminURL = `${options.baseURL ?? (isBrowser ? window.location.origin : "")}${options.adminPath}`;
     const found = await run(
       () =>
-        client.$fetch<{ users: { id: string }[] }>("/admin/list-users", {
+        client.$fetch<{ users: { id: string }[] }>(`${adminURL}/list-users`, {
           method: "GET",
           query: { filterField: "email", filterValue: cleaned, limit: 1 }
         }) as Promise<{
@@ -382,7 +383,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     const userId = found.data.users[0]?.id;
     if (!userId) return failWith("USER_NOT_FOUND");
     const result = await run(() =>
-      client.$fetch("/admin/update-user", {
+      client.$fetch(`${adminURL}/update-user`, {
         method: "POST",
         body: { userId, data: { emailSignInEnabled: true } }
       })

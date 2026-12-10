@@ -149,7 +149,7 @@ const { error } = await auth.setEmailSignIn(false);
 
 ### `enableEmailSignInFor(email)`
 
-For your support team (the admin role): turns email passcodes back on for a customer who lost their passkeys, after you've confirmed it's them. Uses the admin plugin's `listUsers` and `updateUser`.
+For your support team (the admin role): turns email passcodes back on for a customer who lost their passkeys, after you've confirmed it's them. Uses the admin plugin's `listUsers` and `updateUser`, at [`adminPath`](options.md#adminpath) (`/api/admin` by default).
 
 ```ts
 const { error } = await auth.enableEmailSignInFor("jane@example.com");

@@ -31,7 +31,7 @@ This extension is the client side. Your users' accounts live on a [Better Auth](
 
 The account page has a switch, **Allow one-time passcodes sent to your email**, on by default. Users who turn it off sign in with a passkey only: someone who gets into their email can't use it to sign in. If they lose their passkeys, your support team turns it back on.
 
-Most of it is plain Better Auth: the setting is a user field, `emailSignInEnabled`, changed with Better Auth's own `updateUser`, and support turns it back on with the admin plugin's `POST /admin/update-user` `{ userId, data: { emailSignInEnabled: true } }` (the store's `enableEmailSignInFor(email)` does this). The rules live in a small plugin, [`playground/server/email-sign-in-switch.ts`](../playground/server/email-sign-in-switch.ts). Copy it into your server. It:
+Most of it is plain Better Auth: the setting is a user field, `emailSignInEnabled`, changed with Better Auth's own `updateUser`, and support turns it back on with the admin plugin's `update-user` endpoint, `POST /api/admin/update-user` `{ userId, data: { emailSignInEnabled: true } }` (the store's `enableEmailSignInFor(email)` does this). The rules live in a small plugin, [`playground/server/email-sign-in-switch.ts`](../playground/server/email-sign-in-switch.ts). Copy it into your server. It:
 
 - adds the `emailSignInEnabled` field (default `true`)
 - lets users turn it off only with a passkey and a recent sign-in
@@ -158,6 +158,11 @@ app.use(
 
 // Better Auth reads the raw request, so mount it before express.json()
 app.all("/api/auth/*splat", toNodeHandler(auth));
+// The admin plugin's endpoints at /api/admin, where the app calls them by default
+app.all("/api/admin/*splat", (req, res) => {
+  req.url = req.originalUrl.replace("/api/admin/", "/api/auth/admin/");
+  return toNodeHandler(auth)(req, res);
+});
 
 app.use(express.json());
 // ...your own API routes

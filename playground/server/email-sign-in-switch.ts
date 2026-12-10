@@ -5,7 +5,7 @@
  * Mostly Better Auth's own features:
  * - the setting is a user field, `emailSignInEnabled` (default true), which users change
  *   with Better Auth's own `updateUser`
- * - support turns it back on with the admin plugin's `POST /admin/update-user`
+ * - support turns it back on with the admin plugin's `POST /api/admin/update-user`
  *   `{ userId, data: { emailSignInEnabled: true } }`
  *
  * The plugin only adds the rules:
