@@ -50,23 +50,17 @@ basePath: "/auth";
 
 ## `signInMethods`
 
-Which ways to sign in are offered. The emailed passcode is always available.
+Accounts always sign in with a passkey. This option only lists the social providers offered on the create account screen. A provider confirms the email, and the user then sets up passkeys like everyone else. Providers are never offered for signing in.
 
-| Setting           | Type       | Default | What it does                                                            |
-| ----------------- | ---------- | ------- | ----------------------------------------------------------------------- |
-| `passkey`         | `boolean`  | `true`  | "Continue with passkey", and offering a passkey after the first sign-in |
-| `magicLink`       | `boolean`  | `true`  | "Email me a sign-in link instead" on the passcode screen                |
-| `socialProviders` | `string[]` | `[]`    | A button for each provider, in this order                               |
+| Setting           | Type       | Default | What it is                                                      |
+| ----------------- | ---------- | ------- | --------------------------------------------------------------- |
+| `socialProviders` | `string[]` | `[]`    | Providers configured on your server, e.g. `["google", "apple"]` |
 
 ```ts
 signInMethods: {
-  passkey: true,
-  magicLink: false,
-  socialProviders: ["google", "apple"]
+  socialProviders: ["google", "apple"];
 }
 ```
-
-Each social provider must also be set up on your server. See [Social sign-in](server-setup.md#social-sign-in).
 
 ## `routes`
 
@@ -122,7 +116,7 @@ See [JWTs](jwt.md).
 
 ## `passcodeLength`
 
-Number of digits in the emailed passcode. Must match `otpLength` on the server.
+Number of digits in emailed codes. Must match `otpLength` on the server.
 
 - Type: `number`
 - Default: `6`
@@ -212,8 +206,6 @@ export default defineBetterAuth({
   baseURL: process.env.AUTH_URL,
 
   signInMethods: {
-    passkey: true,
-    magicLink: true,
     socialProviders: ["google", "microsoft", "apple", "github"]
   },
 

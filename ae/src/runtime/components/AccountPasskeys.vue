@@ -29,13 +29,12 @@
           color="negative"
           :label="auth.text('account.removePasskey')"
           :aria-label="`${auth.text('account.removePasskey')} ${nameOf(passkey)}`"
-          @click="openDialog('remove', passkey)"
+          @click="
+            openDialog(passkeys.length > 2 ? 'remove' : 'replace', passkey)
+          "
         />
       </li>
     </ul>
-    <p v-else-if="loaded" class="ba-section__body">{{
-      auth.text("account.passkeysEmpty")
-    }}</p>
 
     <template #actions>
       <q-btn
@@ -92,15 +91,56 @@
       @click="remove"
     />
   </AuthDialog>
+
+  <!-- Accounts keep two passkeys: removing one of the last two means creating its replacement first -->
+  <q-dialog
+    :model-value="dialog?.kind === 'replace'"
+    @update:model-value="closeDialog"
+  >
+    <q-card
+      :class="[rootClass, 'ba-dialog']"
+      :style="rootStyle"
+      :dark="ui.dark ?? undefined"
+    >
+      <AuthView
+        :title="auth.text('account.replacePasskeyTitle')"
+        :body="
+          dialog
+            ? auth.text('account.replacePasskeyBody', {
+                name: nameOf(dialog.passkey)
+              })
+            : undefined
+        "
+        :error="dialogAction.error.value"
+        :level="2"
+      >
+        <div class="ba-actions">
+          <q-btn
+            v-bind="buttonProps('main')"
+            :label="auth.text('account.replacePasskeyConfirm')"
+            :loading="dialogAction.busy.value !== null"
+            @click="replace"
+          />
+          <q-btn
+            v-bind="buttonProps('secondary')"
+            :label="auth.text('account.keepPasskey')"
+            :disable="dialogAction.busy.value !== null"
+            @click="closeDialog"
+          />
+        </div>
+      </AuthView>
+    </q-card>
+  </q-dialog>
 </template>
 
 <script setup lang="ts">
-import { QBtn, QInput } from "quasar";
+import { QBtn, QCard, QDialog, QInput } from "quasar";
 import { onMounted, shallowRef } from "vue";
 
 import { useBetterAuthStore, type Passkey } from "../store";
 import AccountSection from "./AccountSection.vue";
 import AuthDialog from "./AuthDialog.vue";
+import AuthView from "./AuthView.vue";
 import { useAuthAction } from "./use-auth-action";
 import { usePasskeysAvailable } from "./use-passkeys-available";
 import { useUi } from "./use-ui";
@@ -108,13 +148,12 @@ import { useUi } from "./use-ui";
 const auth = useBetterAuthStore();
 const action = useAuthAction();
 const dialogAction = useAuthAction();
-const { inputProps, buttonProps } = useUi();
+const { ui, inputProps, buttonProps, rootClass, rootStyle } = useUi();
 const available = usePasskeysAvailable();
 
 const passkeys = shallowRef<Passkey[]>([]);
-const loaded = shallowRef(false);
 const dialog = shallowRef<{
-  kind: "rename" | "remove";
+  kind: "rename" | "remove" | "replace";
   passkey: Passkey;
 } | null>(null);
 const newName = shallowRef("");
@@ -122,18 +161,19 @@ const newName = shallowRef("");
 async function load() {
   const result = await auth.listPasskeys();
   if (result.data) passkeys.value = result.data;
-  loaded.value = true;
 }
 
 async function add() {
   const result = await action.run("add", () => auth.addPasskey());
   if (result && !result.error) {
-    action.notice.value = auth.text("account.passkeyAdded");
     await load();
+    action.notice.value = auth.text("account.passkeyAdded");
+    newName.value = "";
+    dialog.value = { kind: "rename", passkey: result.data };
   }
 }
 
-function openDialog(kind: "rename" | "remove", passkey: Passkey) {
+function openDialog(kind: "rename" | "remove" | "replace", passkey: Passkey) {
   action.clear();
   newName.value = passkey.name ?? "";
   dialog.value = { kind, passkey };
@@ -163,6 +203,24 @@ async function remove() {
   if (result && !result.error) {
     closeDialog();
     await load();
+  }
+}
+
+/** Creates the new passkey first, then removes the old one, then offers to name the new one. */
+async function replace() {
+  if (!dialog.value) return;
+  const old = dialog.value.passkey;
+  const result = await dialogAction.run("replace", () =>
+    auth.replacePasskey(old.id)
+  );
+  if (result && !result.error) {
+    await load();
+    action.notice.value = auth.text("account.passkeyReplaced", {
+      name: nameOf(old)
+    });
+    newName.value = "";
+    dialogAction.clear();
+    dialog.value = { kind: "rename", passkey: result.data };
   }
 }
 

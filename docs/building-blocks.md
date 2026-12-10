@@ -27,20 +27,46 @@ Call `useSignInFlow()` in your component, then show the screen for `flow.step`. 
 
     <div class="sign-in-card__main">
       <SignInScreen v-if="flow.step === 'sign-in' || flow.step === 'sign-up'" />
-      <ChooseMethodScreen v-else-if="flow.step === 'choose-method'" />
-      <PasscodeScreen v-else-if="flow.step === 'passcode'" />
-      <LinkSentScreen v-else-if="flow.step === 'link-sent'" />
-      <PasskeySetupScreen v-else-if="flow.step === 'passkey-setup'" />
+      <PasscodeScreen
+        v-else-if="
+          flow.step === 'verify-email' || flow.step === 'recovery-verify'
+        "
+        :key="flow.step"
+      />
+      <PasskeySetupScreen
+        v-else-if="
+          flow.step === 'create-passkey' || flow.step === 'create-backup-key'
+        "
+        :key="flow.step"
+      />
+      <PasskeyNameScreen
+        v-else-if="
+          flow.step === 'name-passkey' || flow.step === 'name-backup-key'
+        "
+        :key="flow.step"
+      />
+      <BackupCodeScreen v-else-if="flow.step === 'backup-code'" />
+      <RecoveryEmailScreen v-else-if="flow.step === 'recovery-email'" />
+      <RecoveryCodeScreen
+        v-else-if="
+          flow.step === 'recovery-backup-code' || flow.step === 'reset-code'
+        "
+        :key="flow.step"
+      />
+      <RecoveryResultScreen v-else :key="flow.step" />
     </div>
   </q-card>
 </template>
 
 <script setup lang="ts">
 import {
-  ChooseMethodScreen,
-  LinkSentScreen,
+  BackupCodeScreen,
   PasscodeScreen,
+  PasskeyNameScreen,
   PasskeySetupScreen,
+  RecoveryCodeScreen,
+  RecoveryEmailScreen,
+  RecoveryResultScreen,
   SignInScreen,
   useSignInFlow
 } from "quasar-app-extension-better-auth-quasar";
@@ -87,43 +113,59 @@ const flow = useSignInFlow({
 
 ### What it holds
 
-| Property       | Type                | What it is                                                                           |
-| -------------- | ------------------- | ------------------------------------------------------------------------------------ |
-| `step`         | `SignInStep`        | The screen to show (see below)                                                       |
-| `email`        | `string`            | The email typed on the first screen                                                  |
-| `busy`         | `string \| null`    | The action in progress: `"email"`, `"passkey"`, `"link"`, or a provider              |
-| `error`        | `AuthError \| null` | The latest error, with a `message` ready to show                                     |
-| `notice`       | `string \| null`    | A short confirmation, such as "We sent a new link."                                  |
-| `offerPasskey` | `boolean`           | This browser can use passkeys and they're turned on                                  |
-| `providers`    | `string[]`          | Social providers to show: the `providers` option, or `signInMethods.socialProviders` |
-| `redirectTo`   | `string`            | Where the user goes when done                                                        |
+| Property       | Type                  | What it is                                                                       |
+| -------------- | --------------------- | -------------------------------------------------------------------------------- |
+| `step`         | `SignInStep`          | The screen to show (see below)                                                   |
+| `setupStep`    | `1 \| 2 \| 3 \| null` | During account setup: passkey, backup key, backup code. Handy for a progress bar |
+| `email`        | `string`              | The email typed on the create account, recovery or reset screen                  |
+| `busy`         | `string \| null`      | The action in progress, e.g. `"passkey"` or `"email"`                            |
+| `error`        | `AuthError \| null`   | The latest error, with a message ready to show                                   |
+| `notice`       | `string \| null`      | A short confirmation                                                             |
+| `backupCode`   | `string \| null`      | The new backup code, while it's on screen                                        |
+| `reviewableAt` | `Date \| null`        | When a recovery request can be reviewed                                          |
+| `offerPasskey` | `boolean`             | This browser can use passkeys                                                    |
+| `providers`    | `string[]`            | Social providers for the create account screen                                   |
 
-| Step              | Screen               | When                                                      |
-| ----------------- | -------------------- | --------------------------------------------------------- |
-| `"sign-in"`       | `SignInScreen`       | The start                                                 |
-| `"sign-up"`       | `SignInScreen`       | "Create your account"                                     |
-| `"choose-method"` | `ChooseMethodScreen` | A returning user who used a passkey on this device before |
-| `"passcode"`      | `PasscodeScreen`     | A passcode was emailed                                    |
-| `"link-sent"`     | `LinkSentScreen`     | A sign-in link was emailed                                |
-| `"passkey-setup"` | `PasskeySetupScreen` | Signed in without a passkey: offer to create one          |
+| Step                     | Screen                 | When                                                         |
+| ------------------------ | ---------------------- | ------------------------------------------------------------ |
+| `"sign-in"`              | `SignInScreen`         | The start: "Sign in with a passkey" or "Lost your passkeys?" |
+| `"sign-up"`              | `SignInScreen`         | Create an account: email, or a social provider               |
+| `"verify-email"`         | `PasscodeScreen`       | The code emailed to a new account                            |
+| `"create-passkey"`       | `PasskeySetupScreen`   | Setup step 1                                                 |
+| `"name-passkey"`         | `PasskeyNameScreen`    | Setup step 1                                                 |
+| `"create-backup-key"`    | `PasskeySetupScreen`   | Setup step 2, on another device or a security key            |
+| `"name-backup-key"`      | `PasskeyNameScreen`    | Setup step 2                                                 |
+| `"backup-code"`          | `BackupCodeScreen`     | Setup step 3: write down the backup code                     |
+| `"recovery-email"`       | `RecoveryEmailScreen`  | Lost your passkeys?                                          |
+| `"recovery-verify"`      | `PasscodeScreen`       | The code emailed for recovery                                |
+| `"recovery-backup-code"` | `RecoveryCodeScreen`   | Enter the backup code                                        |
+| `"recovery-submitted"`   | `RecoveryResultScreen` | Waiting for a team member's review                           |
+| `"reset-code"`           | `RecoveryCodeScreen`   | Enter the emailed Account Security Reset code                |
+| `"recovery-failed"`      | `RecoveryResultScreen` | Delete now, cancel the subscription, or wait for deletion    |
 
-### What it does
+Actions:
 
-| Action                         | What happens                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------- |
-| `continueWithEmail()`          | Checks `email`, then offers a passkey (if used here before) or sends a passcode |
-| `sendCode()`                   | Emails a passcode and shows the passcode screen                                 |
-| `verifyCode(code)`             | Signs in with the passcode                                                      |
-| `resendCode()`                 | Emails a new passcode                                                           |
-| `sendLink()` / `resendLink()`  | Emails a sign-in link                                                           |
-| `signInWithPasskey()`          | Asks the browser for a passkey                                                  |
-| `signInWithProvider("google")` | Goes to the provider's sign-in page                                             |
-| `createPasskey()`              | Creates a passkey, then finishes                                                |
-| `finish()`                     | Calls `onSignedIn`, then goes to `redirectTo` (unless `redirect` is false)      |
-| `go(step)`                     | Shows another screen and clears messages                                        |
-| `back()`                       | Returns to the screen where the email was typed                                 |
+| Action                         | What it does                                                           |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `signInWithPasskey()`          | Asks the browser for a passkey, then finishes or carries on with setup |
+| `continueWithEmail()`          | Checks `email` and emails a code for a new account                     |
+| `signUpWithProvider("google")` | Creates the account with a provider                                    |
+| `verifyCode(code)`             | Checks the emailed code (sign-up or recovery)                          |
+| `resendCode()`                 | Emails a new code                                                      |
+| `createPasskey()`              | Creates the passkey or the backup key, depending on the step           |
+| `namePasskey(name)`            | Names it and moves on                                                  |
+| `finishSetup()`                | Activates the account after the backup code                            |
+| `startRecovery()`              | Shows "Recover your account"                                           |
+| `sendRecoveryCode()`           | Emails the recovery code                                               |
+| `submitBackupCode(code)`       | Files the recovery request                                             |
+| `noBackupCode()`               | Shows the choices for an account that can't be recovered               |
+| `redeemResetCode(code)`        | Uses the Account Security Reset code, then sets up new passkeys        |
+| `giveUp(choice)`               | `"delete"`, `"cancel-subscription"` or `"wait"`                        |
+| `go(step)`                     | Shows another screen and clears messages                               |
+| `back()`                       | Back to where the email was typed                                      |
+| `finish()`                     | Calls `onSignedIn` and redirects                                       |
 
-It also suggests saved passkeys in the email field (browser autofill), sends signed-in users onward, and shows errors that come back from sign-in links and social providers (`?error=CODE`).
+It also suggests saved passkeys in the create account email field (browser autofill), picks up an unfinished setup where it stopped (also after a refresh), fills in the reset code from the emailed link, sends signed-in users onward, and shows errors that come back from social providers (`?error=CODE`).
 
 ### Your own screen inside the flow
 
@@ -131,24 +173,17 @@ Mix your own markup with the built-in screens. For example, a custom first scree
 
 ```vue
 <template>
-  <form
-    v-if="flow.step === 'sign-in'"
-    @submit.prevent="flow.continueWithEmail()"
-  >
+  <div v-if="flow.step === 'sign-in'">
     <h1>Welcome back</h1>
-    <q-input
-      v-model="flow.email"
-      label="Work email"
-      type="email"
-      :error="!!flow.error"
-      :error-message="flow.error?.message"
+    <q-btn
+      label="Use my passkey"
+      :loading="flow.busy === 'passkey'"
+      @click="flow.signInWithPasskey()"
     />
-    <q-btn type="submit" label="Next" :loading="flow.busy === 'email'" />
-  </form>
-  <PasscodeScreen v-else-if="flow.step === 'passcode'" />
-  <PasskeySetupScreen v-else-if="flow.step === 'passkey-setup'" />
-  <ChooseMethodScreen v-else-if="flow.step === 'choose-method'" />
-  <LinkSentScreen v-else-if="flow.step === 'link-sent'" />
+    <q-btn flat label="I lost my passkeys" @click="flow.startRecovery()" />
+    <p v-if="flow.error" role="alert">{{ flow.error.message }}</p>
+  </div>
+  <!-- ...the built-in screens for every other step, as above -->
 </template>
 ```
 
@@ -156,18 +191,23 @@ Mix your own markup with the built-in screens. For example, a custom first scree
 
 All of them must be inside `<BetterAuthLogin>` or a component that calls `useSignInFlow()`.
 
-| Component            | Shows                                                                     | Slots                                    |
-| -------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
-| `SignInScreen`       | Email field, Continue, passkey and social buttons, sign up / sign in link | `terms`, `footer`                        |
-| `ChooseMethodScreen` | "Use passkey" or "Use passcode"                                           |                                          |
-| `PasscodeScreen`     | The passcode field, resend with a 30 second wait, "Use a different email" | `footer` (holds the sign-in link button) |
-| `LinkSentScreen`     | "Check your email", resend link                                           |                                          |
-| `PasskeySetupScreen` | "Create passkey" or "Skip for now"                                        |                                          |
-| `ProviderButton`     | One "Continue with Google" button. Props: `provider`, `icon-only`         |                                          |
+| Component              | Shows                                                                                       | Slots             |
+| ---------------------- | ------------------------------------------------------------------------------------------- | ----------------- |
+| `SignInScreen`         | Sign in: passkey button and "Lost your passkeys?". Create account: email and social buttons | `terms`, `footer` |
+| `PasscodeScreen`       | The emailed code, resend with a 30 second wait, "Use a different email"                     | `footer`          |
+| `PasskeySetupScreen`   | "Create passkey" or "Add backup key", with the step number                                  |                   |
+| `PasskeyNameScreen`    | A name for the new passkey, with a suggestion                                               |                   |
+| `BackupCodeScreen`     | The backup code with copy, download and print, and "I have written it down"                 |                   |
+| `RecoveryEmailScreen`  | Email for recovery, or "I have an Account Security Reset code"                              |                   |
+| `RecoveryCodeScreen`   | The backup code, or the reset code                                                          |                   |
+| `RecoveryResultScreen` | "Request received", or the choices after a failed recovery                                  |                   |
+| `ProviderButton`       | One "Continue with Google" button. Props: `provider`, `icon-only`                           |                   |
+
+`BackupCodeScreen` also works on its own: pass `code` and listen for `done`.
 
 ### `PasscodeScreen` outside the sign-in flow
 
-Pass `email`, `verify` and `resend` to confirm any emailed code, such as a change of email:
+Pass `email`, `verify` and `resend` to confirm any emailed code, such as a new email address:
 
 ```vue
 <PasscodeScreen
@@ -223,13 +263,16 @@ const name = ref("");
 
 ## Account sections
 
-| Component         | What users can do                                                | Hidden when                       |
-| ----------------- | ---------------------------------------------------------------- | --------------------------------- |
-| `AccountEmail`    | See their email and whether it's verified, change it in a dialog | Never                             |
-| `AccountPasskeys` | Add, rename and remove passkeys                                  | Passkeys are off or not supported |
-| `AccountData`     | Request a copy of their data                                     | `onDataExportRequest` isn't set   |
-| `AccountActions`  | Sign out, or delete the account after confirming                 | Never                             |
-| `AccountSection`  | Nothing by itself: a frame for your own sections                 |                                   |
+| Component           | What users can do                                                                                                    | Hidden when                     |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `AccountEmail`      | See their email; change it after a passkey check and a code to the new address                                       | Never                           |
+| `AccountPasskeys`   | Add, rename and remove passkeys. Removing one of the last two asks for a replacement first                           | Passkeys aren't supported       |
+| `AccountBackupCode` | Create a new backup code after a passkey check                                                                       | Never                           |
+| `AccountData`       | Request a copy of their data                                                                                         | `onDataExportRequest` isn't set |
+| `AccountActions`    | Sign out; delete the account now or on a date (after a passkey check); keep an account that's scheduled for deletion | Never                           |
+| `AccountSection`    | Nothing by itself: a frame for your own sections                                                                     |                                 |
+
+`RecoveryReviewQueue` is for your team rather than your users: it lists open recovery requests with Approve and Deny, and can reset an account that has no way to sign in. Put it on a page with `meta: { roles: ["admin"] }`.
 
 Each section shows its own errors and confirmations, right where the user is looking.
 

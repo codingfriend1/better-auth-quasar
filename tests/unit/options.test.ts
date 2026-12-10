@@ -7,11 +7,7 @@ describe("resolveOptions", () => {
     const options = resolveOptions({});
     expect(options.basePath).toBe("/api/auth");
     expect(options.passcodeLength).toBe(6);
-    expect(options.signInMethods).toEqual({
-      passkey: true,
-      magicLink: true,
-      socialProviders: []
-    });
+    expect(options.signInMethods).toEqual({ socialProviders: [] });
     expect(options.routes.afterSignOut).toBe("/sign-in");
     expect(options.errorMessages).toBe("client");
     expect(options.ui).toEqual({

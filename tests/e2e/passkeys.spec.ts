@@ -1,55 +1,60 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  addPasskeyDevice,
-  emailField,
-  heading,
+  addPasskeyDevices,
   newEmail,
-  signInWithPasscode
+  signUpAndOpenAccount,
+  withDevice
 } from "./helpers";
 
-test("create a passkey, sign in with it, rename it and remove it", async ({
+test("rename passkeys, and keep two at all times", async ({
   context,
   page
 }) => {
-  const device = await addPasskeyDevice(context, page);
-  const email = newEmail("passkey");
-
-  // New user: offered a passkey right after the first sign-in
-  await page.goto("/sign-up");
-  await signInWithPasscode(page, email, "Create account");
-  await device.confirmNext(true);
-  await page.getByRole("button", { name: "Create passkey" }).click();
-  await expect(page).toHaveURL(/\/account$/);
-  await device.confirmNext(false);
-  await expect(page.locator(".ba-list__item")).toHaveCount(1);
+  const [laptop, yubikey, phone, tablet] = await addPasskeyDevices(
+    context,
+    page,
+    4
+  );
+  await signUpAndOpenAccount(page, [laptop!, yubikey!], newEmail("keys"));
+  const names = page.locator(".ba-list__name");
+  await expect(names).toHaveText(["YubiKey", "Laptop"]);
 
   // Rename
-  await page.getByRole("button", { name: /^Rename/ }).click();
+  await page.getByRole("button", { name: "Rename Laptop" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Work laptop");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.locator(".ba-list__name")).toHaveText("Work laptop");
+  await expect(names).toHaveText(["YubiKey", "Work laptop"]);
 
-  // Returning user on this device: asked which way to sign in
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await emailField(page).fill(email);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(heading(page)).toHaveText("Choose how to sign in");
-  await device.confirmNext(true);
-  await page.getByRole("button", { name: "Use passkey" }).click();
-  await expect(page).toHaveURL(/\/account$/);
-  await device.confirmNext(false);
+  // With two left, removing one asks for a replacement first. Keeping it changes nothing.
+  await page.getByRole("button", { name: "Remove YubiKey" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Create a new passkey first");
+  await dialog.getByRole("button", { name: "Keep this passkey" }).click();
+  await expect(names).toHaveCount(2);
 
-  // Remove the only passkey: the passkey choice is no longer offered
-  await page.getByRole("button", { name: /^Remove/ }).click();
+  // Replace: the new passkey is created, then the old one goes, then the new one is named
+  await page.getByRole("button", { name: "Remove YubiKey" }).click();
+  const rename = page.getByRole("dialog").filter({ hasText: "Rename passkey" });
+  await withDevice(phone!, async () => {
+    await dialog.getByRole("button", { name: "Create new passkey" }).click();
+    await expect(rename).toBeVisible();
+  });
+  await rename.getByRole("textbox", { name: "Name" }).fill("Phone");
+  await rename.getByRole("button", { name: "Save" }).click();
+  await expect(names).toHaveText(["Phone", "Work laptop"]);
+
+  // With three, one can simply be removed
+  await withDevice(tablet!, async () => {
+    await page.getByRole("button", { name: "Add passkey" }).click();
+    await expect(rename).toBeVisible();
+  });
+  await rename.getByRole("textbox", { name: "Name" }).fill("Tablet");
+  await rename.getByRole("button", { name: "Save" }).click();
+  await expect(names).toHaveCount(3);
+  await page.getByRole("button", { name: "Remove Tablet" }).click();
   await page
     .getByRole("button", { name: "Remove passkey", exact: true })
     .click();
-  await expect(
-    page.getByText("You don't have any passkeys yet.")
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await emailField(page).fill(email);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(heading(page)).toHaveText("Enter your passcode");
+  await expect(names).toHaveText(["Phone", "Work laptop"]);
 });

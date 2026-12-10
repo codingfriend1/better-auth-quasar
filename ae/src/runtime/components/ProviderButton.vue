@@ -5,7 +5,7 @@
     :aria-label="iconOnly ? label : undefined"
     :title="iconOnly ? label : undefined"
     :loading="flow.busy === provider"
-    @click="flow.signInWithProvider(provider)"
+    @click="flow.signUpWithProvider(provider)"
   >
     <!-- eslint-disable-next-line vue/no-v-html -- static, trusted SVG from providers.ts -->
     <span v-if="look.logo" class="ba-provider__logo" v-html="look.logo" />
@@ -36,6 +36,6 @@ const flow = useSignInFlowFromParent("ProviderButton");
 const { buttonProps } = useUi();
 const look = computed(() => providerLook(props.provider));
 const label = computed(() =>
-  auth.text("signIn.withProvider", { provider: look.value.name })
+  auth.text("signUp.withProvider", { provider: look.value.name })
 );
 </script>

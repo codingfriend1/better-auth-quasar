@@ -1,5 +1,5 @@
 import { passkeyClient } from "@better-auth/passkey/client";
-import { emailOTPClient, magicLinkClient } from "better-auth/client/plugins";
+import { emailOTPClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/client";
 
 import type { ResolvedOptions } from "./options";
@@ -12,7 +12,7 @@ export function createClient(
   return createAuthClient({
     ...(options.baseURL ? { baseURL: options.baseURL } : {}),
     basePath: options.basePath,
-    plugins: [emailOTPClient(), magicLinkClient(), passkeyClient()],
+    plugins: [emailOTPClient(), passkeyClient()],
     fetchOptions: {
       // Sends the session cookie to an API on another domain
       credentials: "include",

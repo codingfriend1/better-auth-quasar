@@ -13,17 +13,45 @@
           ><slot name="footer" :step="flow.step" :go="flow.go"
         /></template>
       </SignInScreen>
-      <!-- Returning user with a passkey on this device -->
-      <ChooseMethodScreen
-        v-else-if="flow.step === 'choose-method'"
-        key="choose-method"
+      <PasscodeScreen
+        v-else-if="
+          flow.step === 'verify-email' || flow.step === 'recovery-verify'
+        "
+        :key="flow.step"
       />
-      <PasscodeScreen v-else-if="flow.step === 'passcode'" key="passcode" />
-      <LinkSentScreen v-else-if="flow.step === 'link-sent'" key="link-sent" />
-      <!-- Offer a passkey after the first sign-in -->
+      <!-- New accounts: passkey, backup key, backup code -->
       <PasskeySetupScreen
-        v-else-if="flow.step === 'passkey-setup'"
-        key="passkey-setup"
+        v-else-if="
+          flow.step === 'create-passkey' || flow.step === 'create-backup-key'
+        "
+        :key="flow.step"
+      />
+      <PasskeyNameScreen
+        v-else-if="
+          flow.step === 'name-passkey' || flow.step === 'name-backup-key'
+        "
+        :key="flow.step"
+      />
+      <BackupCodeScreen
+        v-else-if="flow.step === 'backup-code'"
+        key="backup-code"
+      />
+      <!-- Lost your passkeys? -->
+      <RecoveryEmailScreen
+        v-else-if="flow.step === 'recovery-email'"
+        key="recovery-email"
+      />
+      <RecoveryCodeScreen
+        v-else-if="
+          flow.step === 'recovery-backup-code' || flow.step === 'reset-code'
+        "
+        :key="flow.step"
+      />
+      <RecoveryResultScreen
+        v-else-if="
+          flow.step === 'recovery-submitted' || flow.step === 'recovery-failed'
+        "
+        :key="flow.step"
       />
     </Transition>
   </div>
@@ -31,10 +59,13 @@
 
 <script setup lang="ts">
 import type { UiOptions } from "../options";
-import ChooseMethodScreen from "./ChooseMethodScreen.vue";
-import LinkSentScreen from "./LinkSentScreen.vue";
+import BackupCodeScreen from "./BackupCodeScreen.vue";
 import PasscodeScreen from "./PasscodeScreen.vue";
+import PasskeyNameScreen from "./PasskeyNameScreen.vue";
 import PasskeySetupScreen from "./PasskeySetupScreen.vue";
+import RecoveryCodeScreen from "./RecoveryCodeScreen.vue";
+import RecoveryEmailScreen from "./RecoveryEmailScreen.vue";
+import RecoveryResultScreen from "./RecoveryResultScreen.vue";
 import SignInScreen from "./SignInScreen.vue";
 import { useSignInFlow, type SignInStep } from "./use-sign-in-flow";
 import { provideUi } from "./use-ui";
@@ -48,7 +79,7 @@ const props = withDefaults(
      * Set to false to handle the `signed-in` event yourself, e.g. inside a dialog.
      */
     redirect?: boolean;
-    /** Social providers to show here, e.g. ["google", "apple"]. Default: `signInMethods.socialProviders`. */
+    /** Social providers for the create account screen, e.g. ["google", "apple"]. Default: `signInMethods.socialProviders`. */
     providers?: string[] | undefined;
     /** How it looks. Overrides the app's `ui` option for this component. */
     ui?: UiOptions | undefined;
@@ -57,7 +88,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  /** The user is signed in and has finished any optional steps. */
+  /** The user is signed in and has finished setting up. */
   "signed-in": [];
 }>();
 
@@ -66,7 +97,7 @@ defineSlots<{
   header?: () => unknown;
   /** On the create account screen, above the button, e.g. a terms of service notice. */
   terms?: () => unknown;
-  /** Replaces the "Need an account? Sign up" line. */
+  /** Replaces the "New here? Create an account" line. */
   footer?: (props: {
     step: SignInStep;
     /** Show another screen, e.g. go("sign-up"). */

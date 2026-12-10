@@ -1,6 +1,43 @@
 <template>
+  <!-- Sign in: passkeys only. No email field, so nobody can probe which emails have accounts. -->
   <AuthView
-    :title="isSignUp ? auth.text('signUp.title') : auth.text('signIn.title')"
+    v-if="!isSignUp"
+    :title="auth.text('signIn.title')"
+    :body="auth.text('signIn.body')"
+    :error="flow.error"
+  >
+    <div class="ba-actions">
+      <q-btn
+        v-bind="buttonProps('main')"
+        :label="auth.text('signIn.withPasskey')"
+        :loading="flow.busy === 'passkey'"
+        @click="flow.signInWithPasskey"
+      />
+      <q-btn
+        v-bind="buttonProps('link')"
+        :label="auth.text('signIn.lostPasskeys')"
+        :disable="flow.busy !== null"
+        @click="flow.startRecovery"
+      />
+    </div>
+
+    <template #footer>
+      <slot name="footer">
+        <span>{{ auth.text("signIn.toSignUp") }}</span>
+        <q-btn
+          v-bind="buttonProps('link')"
+          :label="auth.text('signIn.toSignUpLink')"
+          @click="flow.go('sign-up')"
+        />
+      </slot>
+    </template>
+  </AuthView>
+
+  <!-- Create an account: email (then a code), or a social provider -->
+  <AuthView
+    v-else
+    :title="auth.text('signUp.title')"
+    :body="auth.text('signUp.body')"
     :error="flow.error"
     :focus-title="false"
   >
@@ -17,36 +54,24 @@
         inputmode="email"
         autocapitalize="none"
         spellcheck="false"
-        :autocomplete="
-          !isSignUp && flow.offerPasskey ? 'username webauthn' : 'email'
-        "
+        :autocomplete="flow.offerPasskey ? 'username webauthn' : 'email'"
         :label="auth.text('common.email')"
         :disable="flow.busy !== null"
         autofocus
         @update:model-value="flow.clearEmailError"
       />
-      <slot v-if="isSignUp" name="terms" />
+      <slot name="terms" />
       <q-btn
         type="submit"
         v-bind="buttonProps('main')"
-        :label="
-          isSignUp ? auth.text('signUp.submit') : auth.text('signIn.continue')
-        "
+        :label="auth.text('signUp.submit')"
         :loading="flow.busy === 'email'"
       />
     </form>
 
-    <template v-if="showPasskey || flow.providers.length > 0">
+    <template v-if="flow.providers.length > 0">
       <div class="ba-divider">{{ auth.text("common.or") }}</div>
       <div class="ba-actions">
-        <!-- New users have no passkey yet; they're offered one after signing up -->
-        <q-btn
-          v-if="showPasskey"
-          v-bind="buttonProps('secondary')"
-          :label="auth.text('signIn.withPasskey')"
-          :loading="flow.busy === 'passkey'"
-          @click="flow.signInWithPasskey"
-        />
         <div v-if="ui.socialButtons === 'icons'" class="ba-provider-row">
           <ProviderButton
             v-for="provider in flow.providers"
@@ -67,17 +92,11 @@
 
     <template #footer>
       <slot name="footer">
-        <span>{{
-          isSignUp ? auth.text("signUp.toSignIn") : auth.text("signIn.toSignUp")
-        }}</span>
+        <span>{{ auth.text("signUp.toSignIn") }}</span>
         <q-btn
           v-bind="buttonProps('link')"
-          :label="
-            isSignUp
-              ? auth.text('signUp.toSignInLink')
-              : auth.text('signIn.toSignUpLink')
-          "
-          @click="flow.go(isSignUp ? 'sign-in' : 'sign-up')"
+          :label="auth.text('signUp.toSignInLink')"
+          @click="flow.go('sign-in')"
         />
       </slot>
     </template>
@@ -95,9 +114,9 @@ import { useSignInFlowFromParent } from "./use-sign-in-flow";
 import { useUi } from "./use-ui";
 
 defineSlots<{
-  /** Shown above the "Create account" button, e.g. a terms of service notice. */
+  /** Shown above the create account button, e.g. a terms of service notice. */
   terms?: () => unknown;
-  /** Replaces the "Need an account? Sign up" line. */
+  /** Replaces the "New here? Create an account" line. */
   footer?: () => unknown;
 }>();
 
@@ -106,7 +125,6 @@ const flow = useSignInFlowFromParent("SignInScreen");
 const { ui, inputProps, buttonProps } = useUi();
 
 const isSignUp = computed(() => flow.step === "sign-up");
-const showPasskey = computed(() => !isSignUp.value && flow.offerPasskey);
 const emailInput = useTemplateRef<QInput>("emailInput");
 
 async function submit() {

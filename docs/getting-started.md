@@ -193,7 +193,7 @@ Start your Better Auth server, then your app:
 quasar dev
 ```
 
-Open `/account`. You'll be sent to sign in, and after entering the emailed passcode you'll be offered a passkey, then brought back to the account page.
+Open `/account`. You'll be sent to sign in. Choose Create an account, enter the emailed code, create a passkey and a backup key, write down your backup code, and you'll be brought back to the account page.
 
 ## Next steps
 

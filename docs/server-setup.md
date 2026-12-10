@@ -3,6 +3,7 @@
 This extension is the client side. Your users' accounts live on a [Better Auth](https://www.better-auth.com) server that you run. This guide sets one up with everything the extension uses.
 
 - [Which server plugins you need](#which-server-plugins-you-need)
+- [The account security plugin](#the-account-security-plugin)
 - [Complete example (Express)](#complete-example-express)
 - [Sending the emails](#sending-the-emails)
 - [Social sign-in](#social-sign-in)
@@ -15,16 +16,64 @@ This extension is the client side. Your users' accounts live on a [Better Auth](
 
 ## Which server plugins you need
 
-| Feature in the app            | Server setting                                 |
-| ----------------------------- | ---------------------------------------------- |
-| Emailed passcodes (always on) | `emailOTP()` plugin                            |
-| Change email address          | `emailOTP({ changeEmail: { enabled: true } })` |
-| Magic links                   | `magicLink()` plugin                           |
-| Passkeys                      | `passkey()` from `@better-auth/passkey`        |
-| Social sign-in                | `socialProviders: { google: {...} }`           |
-| Delete account                | `user: { deleteUser: { enabled: true } }`      |
-| `getToken()`                  | `jwt()` plugin                                 |
-| `hasRole()` and `meta.roles`  | `admin()` plugin, or your own `role` field     |
+| Feature in the app                                   | Server setting                                 |
+| ---------------------------------------------------- | ---------------------------------------------- |
+| Passkey sign-in, passkey and backup key (always on)  | `passkey()` from `@better-auth/passkey`        |
+| Email code at sign-up                                | `emailOTP()` plugin                            |
+| Change email address (passkey, then a code)          | `emailOTP({ changeEmail: { enabled: true } })` |
+| Backup code, account recovery, deletion, setup rules | `accountSecurity()` (see below)                |
+| Passkey checks before sensitive changes              | `session: { freshAge: 10 * 60 }`               |
+| Social sign-up                                       | `socialProviders: { google: {...} }`           |
+| Delete account                                       | `user: { deleteUser: { enabled: true } }`      |
+| `getToken()`                                         | `jwt()` plugin                                 |
+| `hasRole()`, `meta.roles`, recovery reviewers        | `admin()` plugin, or your own `role` field     |
+
+Magic links aren't used: remove the `magicLink()` plugin if you had it.
+
+## The account security plugin
+
+Better Auth has the pieces (passkeys, email codes, sessions) but not the rules that make an account passkey-only. Those live in a small Better Auth plugin, [`playground/server/account-security.ts`](../playground/server/account-security.ts). Copy it into your server; it uses only Better Auth's plugin API, so it works with any database adapter and on Node, Bun, Deno and Cloudflare Workers.
+
+What it adds:
+
+- **Account states** on the user (`accountStatus`): `pending` until the passkey, backup key and backup code exist; then `active`; `recovery_review` and `recovery_approved` during recovery; `needs_reset` for older accounts with no passkey.
+- **Setup-only sessions.** A `pending` account can only finish setting up. Your own API should also check `user.accountStatus === "active"`.
+- **Email codes for new accounts only.** `/sign-in/email-otp` works for a new email (or a sign-up that has no passkey yet), never for an existing account. Existing accounts get a "you already have an account" email instead of a code, so nothing on screen reveals that the account exists.
+- **Two passkeys, always.** Deleting a passkey that would leave fewer than two fails with `PASSKEY_MINIMUM`.
+- **The backup code**, stored as an HMAC-SHA-256 hash with a server-only pepper. Better Auth's own backup codes (from `twoFactor`) can only be stored in plain text or encrypted, because they're decrypted to be checked, so this plugin keeps its own table.
+- **Account recovery**: an emailed 6-digit code, then the backup code, then a review wait (`reviewDelayDays`, default 7), then a reviewer approves and an Account Security Reset code is emailed, valid `resetCodeValidDays` (default 7). Any passkey sign-in cancels the request.
+- **Deletion**: after a failed recovery (`deletionGraceDays`, default 60), on a date the user picks (up to `maxScheduledDeletionDays`, default 365), or after `inactivity.deleteAfterDays` without signing in (default 730, i.e. 2 years; `false` turns it off). Accounts with an active subscription are never deleted for inactivity.
+- **Social providers create accounts but never sign in to existing ones**, so they can't be used to get around passkeys or recovery.
+
+```ts
+import { accountSecurity, runAccountMaintenance } from "./account-security";
+
+const security = {
+  appURL: APP_URL, // links in emails go here
+  codePepper: process.env.CODE_PEPPER!, // 32+ random characters, not stored in the database
+  sendEmail,
+  // Your billing system. Called before any deletion, and from "Cancel my subscription".
+  cancelSubscription: async (user, { at }) => {
+    /* e.g. cancel in RevenueCat or Stripe, now or at `at` */
+  },
+  hasActiveSubscription: async user => false,
+  notifyReviewers: async request => {
+    /* e.g. post to your team chat */
+  }
+  // reviewDelayDays: 7, deletionGraceDays: 60, inactivity: { deleteAfterDays: 730, warningDays: 30 }
+};
+
+export const auth = betterAuth({
+  // ...
+  plugins: [/* ... */ accountSecurity(security)]
+});
+
+// Better Auth has no scheduler. Run this every 15 minutes or so:
+// a cron job, a Cloudflare Cron Trigger, or setInterval on a single server.
+await runAccountMaintenance(auth, security);
+```
+
+The maintenance job deletes unfinished sign-ups after an hour, expires unused reset codes, warns and then deletes inactive accounts, and deletes accounts whose deletion date has passed.
 
 ## Complete example (Express)
 
@@ -39,9 +88,10 @@ Create `auth.ts`:
 ```ts
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
-import { admin, emailOTP, jwt, magicLink } from "better-auth/plugins";
+import { admin, emailOTP, jwt } from "better-auth/plugins";
 import Database from "better-sqlite3";
 
+import { accountSecurity } from "./account-security";
 import { sendEmail } from "./send-email";
 
 // Your Quasar app's address
@@ -56,25 +106,33 @@ export const auth = betterAuth({
   user: {
     deleteUser: { enabled: true }
   },
+  // A passkey check right before a sensitive change counts as fresh for 10 minutes
+  session: { freshAge: 10 * 60 },
 
   plugins: [
+    // Codes only confirm an email: at sign-up, and a new address when changing email
     emailOTP({
       changeEmail: { enabled: true },
-      async sendVerificationOTP({ email, otp }) {
+      async sendVerificationOTP({ email, otp, type }, ctx) {
+        const existing =
+          await ctx?.context.internalAdapter.findUserByEmail(email);
+        if (
+          type === "sign-in" &&
+          existing &&
+          existing.user.accountStatus !== "pending"
+        ) {
+          // Don't reveal the account on screen: explain in the email instead
+          await sendEmail({
+            to: email,
+            subject: "You already have an account",
+            text: "Someone tried to create an account with this email. Sign in with your passkey, or choose Lost your passkeys?"
+          });
+          return;
+        }
         await sendEmail({
           to: email,
-          subject: `Your passcode is ${otp}`,
-          text: `Your passcode is ${otp}. It expires in 5 minutes. If you didn't ask for it, you can ignore this email.`
-        });
-      }
-    }),
-
-    magicLink({
-      async sendMagicLink({ email, url }) {
-        await sendEmail({
-          to: email,
-          subject: "Your sign-in link",
-          text: `Open this link to sign in: ${url}\n\nIf you didn't ask for it, you can ignore this email.`
+          subject: `Your code is ${otp}`,
+          text: `Your code is ${otp}. It expires in 5 minutes. If you didn't ask for it, you can ignore this email.`
         });
       }
     }),
@@ -86,7 +144,12 @@ export const auth = betterAuth({
     }),
 
     jwt(), // for getToken()
-    admin() // for roles
+    admin(), // for roles and recovery reviewers
+    accountSecurity({
+      appURL: APP_URL,
+      codePepper: process.env.CODE_PEPPER!,
+      sendEmail
+    })
   ]
 });
 ```
@@ -134,7 +197,7 @@ export default defineBetterAuth({
 
 ## Sending the emails
 
-The plugins call your function with the address and the code or link. Any email service works. Two examples:
+The plugins call your function with the address and the text. Any email service works. Two examples:
 
 **With [Resend](https://resend.com):**
 
@@ -182,7 +245,7 @@ export async function sendEmail(message: {
 }
 ```
 
-> The passcode has 6 digits by default. If you change `otpLength` on the server, set the same `passcodeLength` in the app.
+> Email codes have 6 digits by default. If you change `otpLength` on the server, set the same `passcodeLength` in the app.
 
 ## Social sign-in
 
@@ -234,7 +297,7 @@ export default defineBetterAuth({
 });
 ```
 
-The buttons appear on both the sign-in and create-account screens, in the order you list them. Google, Microsoft, Apple, GitHub and Facebook show their logos. Any other provider Better Auth supports shows by name, for example `"discord"` becomes "Continue with Discord".
+The buttons appear on the create-account screen only, in the order you list them: a provider confirms the email, then the user sets up their passkeys like everyone else. The sign-in screen offers only passkeys, and the account security plugin refuses provider sign-in to existing accounts. Google, Microsoft, Apple, GitHub and Facebook show their logos. Any other provider Better Auth supports shows by name, for example `"discord"` becomes "Continue with Discord".
 
 Each provider's setup steps are in the [Better Auth docs](https://www.better-auth.com/docs/authentication/google).
 

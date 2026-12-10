@@ -51,7 +51,7 @@ pnpm install
 Two terminals:
 
 ```bash
-# 1. The test auth server. Passcodes and sign-in links are printed here.
+# 1. The test auth server. Email codes and reset codes are printed here.
 pnpm run server
 
 # 2. The playground app
@@ -66,11 +66,13 @@ The test server keeps everything in memory, so restarting it clears all accounts
 GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... pnpm run server
 ```
 
-To try role-protected pages, make every current user an admin:
+To try role-protected pages and the recovery review page, make every current user an admin (or one user with `?email=`):
 
 ```bash
 curl -X POST http://localhost:3000/dev/make-admin
 ```
+
+Recovery requests can be reviewed after 7 days. To try the review page right away, start the server with `REVIEW_DELAY_DAYS=0`, or call `POST /dev/reviewable` to make every open request reviewable now.
 
 Other useful commands:
 
@@ -107,7 +109,7 @@ CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pnpm 
 
 If the server and playground are already running (`pnpm run server`, `pnpm dev`), the tests use them instead of starting their own.
 
-The browser tests read emailed passcodes and links from the test server (`GET /dev/last-email?to=`), and use a virtual passkey device, so no real email or fingerprint is needed. Each test uses its own email address, so they can run in parallel.
+The browser tests read emailed codes from the test server (`GET /dev/last-email?to=`), and use virtual passkey devices (one for the passkey, one for the backup key), so no real email or fingerprint is needed. Each test uses its own email address, so they can run in parallel.
 
 ## Publishing
 

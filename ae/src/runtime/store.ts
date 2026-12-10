@@ -37,8 +37,16 @@ export interface Passkey {
   deviceType?: string;
 }
 
-/** Remembers, on this device only, that a passkey was used here. Never sent anywhere. */
-const PASSKEY_HINT_KEY = "better-auth-quasar:passkey-on-this-device";
+/** A recovery request as reviewers see it. */
+export interface RecoveryRequestSummary {
+  id: string;
+  email: string;
+  status: "awaiting_review" | "approved";
+  createdAt: string;
+  reviewableAt: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}
 
 export const useBetterAuthStore = defineStore("better-auth", () => {
   const context = inject(betterAuthContextKey, null);
@@ -224,22 +232,54 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     );
   }
 
-  // ── Passcode (emailed one-time code) ─────────────────────────────────────
-
-  /** Emails a one-time passcode. Works for both new and existing accounts. */
-  async function sendSignInCode(email: string): Promise<AuthResult> {
-    const cleaned = cleanEmail(email);
-    if (!cleaned) return failWith("INVALID_EMAIL");
-    const result = await run(() =>
-      client.emailOtp.sendVerificationOtp({ email: cleaned, type: "sign-in" })
+  /** Calls one of the account-security plugin's endpoints on your server. */
+  function security<T>(
+    path: string,
+    body?: Record<string, unknown>
+  ): Promise<AuthResult<T>> {
+    return run(
+      () =>
+        client.$fetch<T>(`/account-security/${path}`, {
+          method: body === undefined ? "GET" : "POST",
+          ...(body === undefined ? {} : { body })
+        }) as Promise<ClientResponse<T>>
     );
+  }
+
+  function ok(result: AuthResult<unknown>): AuthResult {
     return result.error
       ? { data: null, error: result.error }
       : { data: undefined, error: null };
   }
 
-  /** Signs in (or creates the account) with the emailed passcode. */
-  async function signInWithCode(
+  // ── Account state ────────────────────────────────────────────────────────
+
+  /**
+   * True once sign-up is finished: two passkeys and a backup code.
+   * Signed-in users who haven't finished only see the setup screens.
+   */
+  const isSetupComplete = computed(
+    () => !!user.value && user.value.accountStatus !== "pending"
+  );
+
+  // ── Sign up ──────────────────────────────────────────────────────────────
+
+  /**
+   * Emails a code to confirm a new account's address. If the address already has an
+   * account, the server emails a note instead, so the screen never reveals it.
+   */
+  async function startSignUp(email: string): Promise<AuthResult> {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return failWith("INVALID_EMAIL");
+    return ok(
+      await run(() =>
+        client.emailOtp.sendVerificationOtp({ email: cleaned, type: "sign-in" })
+      )
+    );
+  }
+
+  /** Confirms the address with the emailed code. The new account then sets up its passkeys. */
+  async function verifySignUpCode(
     email: string,
     code: string
   ): Promise<AuthResult> {
@@ -247,7 +287,6 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     if (!cleaned) return failWith("INVALID_EMAIL");
     const otp = code.replace(/\s+/g, "");
     if (!otp) return failWith("INVALID_OTP");
-
     const result = await run(() =>
       client.signIn.emailOtp({ email: cleaned, otp })
     );
@@ -256,56 +295,39 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     return { data: undefined, error: null };
   }
 
-  // ── Magic link ───────────────────────────────────────────────────────────
-
   /**
-   * Emails a link that signs the user in when opened.
-   * After opening it, new users land on the sign-in page to set up a passkey,
-   * and errors come back as `?error=CODE` on the sign-in page.
+   * Creates an account with a social provider such as "google" (it must be configured
+   * on your server). The provider confirms the email; the user then sets up passkeys.
    */
-  async function sendSignInLink(
-    email: string,
-    redirectTo = options.routes.afterSignIn
-  ): Promise<AuthResult> {
-    if (!options.signInMethods.magicLink) return failWith("UNKNOWN_ERROR");
-    const cleaned = cleanEmail(email);
-    if (!cleaned) return failWith("INVALID_EMAIL");
-
-    const signInPage = options.routes.signIn;
-    const result = await run(() =>
-      client.signIn.magicLink({
-        email: cleaned,
-        callbackURL: appUrl(redirectTo),
-        newUserCallbackURL: appUrl(`${signInPage}?step=passkey-setup`),
-        errorCallbackURL: appUrl(signInPage)
-      })
-    );
-    return result.error
-      ? { data: null, error: result.error }
-      : { data: undefined, error: null };
-  }
-
-  // ── Social providers ─────────────────────────────────────────────────────
-
-  /** Redirects to a social provider such as "google". It must be configured on your server. */
-  async function signInWithProvider(
-    provider: string,
-    redirectTo = options.routes.afterSignIn
-  ): Promise<AuthResult> {
+  async function signUpWithProvider(provider: string): Promise<AuthResult> {
     if (!options.signInMethods.socialProviders.includes(provider))
       return failWith("UNKNOWN_PROVIDER");
-    const signInPage = options.routes.signIn;
-    const result = await run(() =>
-      client.signIn.social({
-        provider,
-        callbackURL: appUrl(redirectTo),
-        newUserCallbackURL: appUrl(`${signInPage}?step=passkey-setup`),
-        errorCallbackURL: appUrl(signInPage)
-      })
+    const setup = appUrl(`${options.routes.signIn}?step=setup`);
+    return ok(
+      await run(() =>
+        client.signIn.social({
+          provider,
+          callbackURL: setup,
+          newUserCallbackURL: setup,
+          errorCallbackURL: appUrl(options.routes.signIn)
+        })
+      )
     );
-    return result.error
-      ? { data: null, error: result.error }
-      : { data: undefined, error: null };
+  }
+
+  /** Creates the backup code at the end of sign-up, or a replacement later. Shown once. */
+  async function createBackupCode(): Promise<AuthResult<string>> {
+    const result = await security<{ code: string }>("backup-code", {});
+    if (result.error) return { data: null, error: result.error };
+    await refresh();
+    return { data: result.data.code, error: null };
+  }
+
+  /** Finishes sign-up once both passkeys and the backup code exist. */
+  async function finishSetup(): Promise<AuthResult> {
+    const result = ok(await security("finish-setup", {}));
+    if (!result.error) await refresh();
+    return result;
   }
 
   // ── Passkeys ─────────────────────────────────────────────────────────────
@@ -313,61 +335,46 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   const passkeysSupported =
     isBrowser && typeof window.PublicKeyCredential === "function";
 
-  function readPasskeyHint(): boolean {
-    try {
-      return isBrowser && window.localStorage.getItem(PASSKEY_HINT_KEY) === "1";
-    } catch {
-      return false; // storage can be blocked, e.g. in private mode
-    }
-  }
-
-  function writePasskeyHint(value: boolean) {
-    try {
-      if (value) window.localStorage.setItem(PASSKEY_HINT_KEY, "1");
-      else window.localStorage.removeItem(PASSKEY_HINT_KEY);
-    } catch {
-      // ignore
-    }
-    passkeyHint.value = value;
-  }
-
   /**
-   * True when a passkey was created or used on this device before.
-   * Used to offer "Choose how to sign in" without revealing who has an account.
+   * Signs in with a passkey. Also used right before sensitive changes
+   * (email, backup code, deletion) to confirm it's really the user.
+   * Pass `autoFill: true` to offer passkeys in an email field's suggestions.
    */
-  const passkeyHint = shallowRef(readPasskeyHint());
-  // A computed, not state: it must never be serialized by SSR or overwritten on hydration
-  const hasPasskeyOnThisDevice = computed(() => passkeyHint.value);
-
-  /** Signs in with a passkey. Pass `autoFill: true` to show passkeys in the email field's suggestions. */
   async function signInWithPasskey(
     settings: { autoFill?: boolean } = {}
   ): Promise<AuthResult> {
-    if (!options.signInMethods.passkey) return failWith("UNKNOWN_ERROR");
     if (!passkeysSupported) return failWith("PASSKEYS_NOT_SUPPORTED");
-
     const result = await run(() =>
       client.signIn.passkey({ autoFill: settings.autoFill ?? false })
     );
-    if (result.error) {
-      // The passkey was removed (here or on another device): stop offering it first
-      if (result.error.code === "PASSKEY_NOT_FOUND") writePasskeyHint(false);
-      return { data: null, error: result.error };
-    }
-    writePasskeyHint(true);
+    if (result.error) return { data: null, error: result.error };
     await refresh();
     return { data: undefined, error: null };
   }
 
-  /** Creates a passkey for the signed-in user on this device. */
-  async function addPasskey(name?: string): Promise<AuthResult> {
+  /** Asks for the user's passkey to confirm a sensitive change. */
+  function confirmWithPasskey(): Promise<AuthResult> {
+    return signInWithPasskey();
+  }
+
+  /**
+   * Creates a passkey for the signed-in user. If the server wants a fresh sign-in
+   * first, asks for an existing passkey, then tries again.
+   */
+  async function addPasskey(name?: string): Promise<AuthResult<Passkey>> {
     if (!passkeysSupported) return failWith("PASSKEYS_NOT_SUPPORTED");
-    const result = await run(() =>
-      client.passkey.addPasskey(name ? { name: name.trim() } : {})
-    );
+    const create = () =>
+      run(() => client.passkey.addPasskey(name ? { name: name.trim() } : {}));
+    let result = await create();
+    if (result.error?.code === "SESSION_NOT_FRESH") {
+      const confirmed = await confirmWithPasskey();
+      if (confirmed.error) return { data: null, error: confirmed.error };
+      result = await create();
+    }
     if (result.error) return { data: null, error: result.error };
-    writePasskeyHint(true);
-    return { data: undefined, error: null };
+    const list = await listPasskeys();
+    const newest = list.data?.[0];
+    return newest ? { data: newest, error: null } : failWith("UNKNOWN_ERROR");
   }
 
   /** Lists the signed-in user's passkeys, newest first. */
@@ -380,44 +387,160 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-    // Keep the device hint honest: no passkeys means no "Choose how to sign in" screen
-    writePasskeyHint(passkeys.length > 0);
     return { data: passkeys, error: null };
   }
 
   async function renamePasskey(id: string, name: string): Promise<AuthResult> {
-    const result = await run(() =>
-      client.passkey.updatePasskey({ id, name: name.trim() })
+    return ok(
+      await run(() => client.passkey.updatePasskey({ id, name: name.trim() }))
+    );
+  }
+
+  /**
+   * Removes a passkey. Accounts keep at least two, so the server refuses
+   * (PASSKEY_MINIMUM) unless there are three or more: use replacePasskey().
+   */
+  async function removePasskey(id: string): Promise<AuthResult> {
+    return ok(await run(() => client.passkey.deletePasskey({ id })));
+  }
+
+  /** Creates a new passkey first, then removes the old one, so there are always two. */
+  async function replacePasskey(
+    id: string,
+    name?: string
+  ): Promise<AuthResult<Passkey>> {
+    const created = await addPasskey(name);
+    if (created.error) return created;
+    const removed = await removePasskey(id);
+    if (removed.error) return { data: null, error: removed.error };
+    return created;
+  }
+
+  // ── Account recovery ─────────────────────────────────────────────────────
+
+  /** Emails a code to start recovery. Looks the same whether or not the account exists. */
+  async function sendRecoveryCode(email: string): Promise<AuthResult> {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return failWith("INVALID_EMAIL");
+    return ok(await security("recovery/send-code", { email: cleaned }));
+  }
+
+  /** Checks the recovery email code (without using it up). */
+  async function checkRecoveryCode(
+    email: string,
+    code: string
+  ): Promise<AuthResult> {
+    return ok(
+      await security("recovery/check-code", {
+        email: cleanEmail(email) ?? email,
+        code: code.replace(/\s+/g, "")
+      })
+    );
+  }
+
+  /**
+   * Files a recovery request with the email code and the written-down backup code.
+   * Resolves with the date a team member can review it.
+   */
+  async function requestRecovery(
+    email: string,
+    code: string,
+    backupCode: string
+  ): Promise<AuthResult<Date>> {
+    const result = await security<{ reviewableAt: string }>(
+      "recovery/request",
+      { email: cleanEmail(email) ?? email, code, backupCode }
     );
     return result.error
       ? { data: null, error: result.error }
-      : { data: undefined, error: null };
+      : { data: new Date(result.data.reviewableAt), error: null };
   }
 
-  async function removePasskey(id: string): Promise<AuthResult> {
-    const result = await run(() => client.passkey.deletePasskey({ id }));
+  /**
+   * Uses the emailed Account Security Reset code. Removes the old passkeys and
+   * signs in, so the user can set up new ones.
+   */
+  async function redeemResetCode(
+    email: string,
+    resetCode: string
+  ): Promise<AuthResult> {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return failWith("INVALID_EMAIL");
+    const result = ok(
+      await security("recovery/redeem", { email: cleaned, code: resetCode })
+    );
+    if (!result.error) await refresh();
+    return result;
+  }
+
+  /**
+   * After a failed recovery: "delete" the account now, "cancel-subscription",
+   * or "wait" for automatic deletion. Resolves with the deletion date (null once deleted).
+   */
+  async function giveUpRecovery(
+    email: string,
+    code: string,
+    choice: "delete" | "cancel-subscription" | "wait"
+  ): Promise<AuthResult<Date | null>> {
+    const result = await security<{ deleteAfter: string | null }>(
+      "recovery/give-up",
+      { email: cleanEmail(email) ?? email, code, choice }
+    );
     if (result.error) return { data: null, error: result.error };
-    await listPasskeys(); // updates the device hint when the last passkey is removed
-    return { data: undefined, error: null };
+    return {
+      data: result.data.deleteAfter ? new Date(result.data.deleteAfter) : null,
+      error: null
+    };
+  }
+
+  // ── Reviewers ────────────────────────────────────────────────────────────
+
+  /** Open recovery requests, for team members who review them. */
+  async function listRecoveryRequests(): Promise<
+    AuthResult<RecoveryRequestSummary[]>
+  > {
+    const result = await security<{ requests: RecoveryRequestSummary[] }>(
+      "admin/requests"
+    );
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: result.data.requests, error: null };
+  }
+
+  /** Approves a request after its review wait, which emails the reset code. */
+  async function approveRecovery(requestId: string): Promise<AuthResult> {
+    return ok(await security("admin/approve", { requestId }));
+  }
+
+  /** Denies a request, which schedules the account for deletion. */
+  async function denyRecovery(requestId: string): Promise<AuthResult> {
+    return ok(await security("admin/deny", { requestId }));
+  }
+
+  /**
+   * For accounts that can't sign in at all (e.g. older accounts with no passkey):
+   * removes their passkeys and emails a reset code right away.
+   */
+  async function resetUserPasskeys(email: string): Promise<AuthResult> {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return failWith("INVALID_EMAIL");
+    return ok(await security("admin/reset-user", { email: cleaned }));
   }
 
   // ── Change email ─────────────────────────────────────────────────────────
 
-  /** Emails a passcode to the new address to confirm the change. */
+  /** Emails a code to the new address. Call confirmWithPasskey() first. */
   async function sendEmailChangeCode(newEmail: string): Promise<AuthResult> {
     const cleaned = cleanEmail(newEmail);
     if (!cleaned) return failWith("INVALID_EMAIL");
     if (cleaned === user.value?.email.toLowerCase())
       return failWith("EMAIL_IS_THE_SAME");
-    const result = await run(() =>
-      client.emailOtp.requestEmailChange({ newEmail: cleaned })
+    return ok(
+      await run(() => client.emailOtp.requestEmailChange({ newEmail: cleaned }))
     );
-    return result.error
-      ? { data: null, error: result.error }
-      : { data: undefined, error: null };
   }
 
-  /** Changes the account email once the passcode sent to the new address is entered. */
+  /** Changes the account email once the code sent to the new address is entered. */
   async function changeEmail(
     newEmail: string,
     code: string
@@ -462,13 +585,28 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
       : { data: undefined, error: null };
   }
 
-  /** Permanently deletes the account. Needs a recent sign-in (`SESSION_NOT_FRESH` otherwise). */
+  /** Permanently deletes the account now. Call confirmWithPasskey() first. */
   async function deleteAccount(): Promise<AuthResult> {
     const result = await run(() => client.deleteUser({}));
     if (result.error) return { data: null, error: result.error };
-    writePasskeyHint(false);
     setSession(null);
     return { data: undefined, error: null };
+  }
+
+  /** Deletes the account on a date the user picks. Call confirmWithPasskey() first. */
+  async function scheduleDeletion(date: Date): Promise<AuthResult> {
+    const result = ok(
+      await security("deletion/schedule", { date: date.toISOString() })
+    );
+    if (!result.error) await refresh();
+    return result;
+  }
+
+  /** Cancels a scheduled deletion. */
+  async function cancelDeletion(): Promise<AuthResult> {
+    const result = ok(await security("deletion/cancel", {}));
+    if (!result.error) await refresh();
+    return result;
   }
 
   return {
@@ -477,7 +615,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     session,
     isLoading,
     isAuthenticated,
-    hasPasskeyOnThisDevice,
+    isSetupComplete,
     passkeysSupported,
     canExportData,
     /** The resolved extension options. */
@@ -497,25 +635,43 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     getToken,
     text,
 
-    // Sign in
-    sendSignInCode,
-    signInWithCode,
-    sendSignInLink,
+    // Sign in and sign up
     signInWithPasskey,
-    signInWithProvider,
+    confirmWithPasskey,
+    startSignUp,
+    verifySignUpCode,
+    signUpWithProvider,
+    createBackupCode,
+    finishSetup,
 
     // Passkeys
     addPasskey,
     listPasskeys,
     renamePasskey,
     removePasskey,
+    replacePasskey,
+
+    // Account recovery
+    sendRecoveryCode,
+    checkRecoveryCode,
+    requestRecovery,
+    redeemResetCode,
+    giveUpRecovery,
+
+    // Reviewers
+    listRecoveryRequests,
+    approveRecovery,
+    denyRecovery,
+    resetUserPasskeys,
 
     // Account
     sendEmailChangeCode,
     changeEmail,
     requestDataExport,
     signOut,
-    deleteAccount
+    deleteAccount,
+    scheduleDeletion,
+    cancelDeletion
   };
 });
 

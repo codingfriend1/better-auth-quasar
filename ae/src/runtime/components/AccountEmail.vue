@@ -32,16 +32,27 @@
     </template>
   </AccountSection>
 
-  <!-- Change email: 1. the new address, 2. the passcode sent to it -->
+  <!-- Change email: 1. confirm with a passkey, 2. the new address, 3. the code sent to it -->
   <AuthDialog
     v-model="dialogOpen"
-    :title="step === 'enter' ? auth.text('changeEmail.title') : undefined"
-    :body="auth.text('changeEmail.body')"
+    :title="step === 'code' ? undefined : auth.text('changeEmail.title')"
+    :body="
+      step === 'confirm'
+        ? auth.text('changeEmail.confirmBody')
+        : auth.text('changeEmail.body')
+    "
     :error="action.error.value"
     :focus-title="false"
   >
+    <q-btn
+      v-if="step === 'confirm'"
+      v-bind="buttonProps('main')"
+      :label="auth.text('account.confirmWithPasskey')"
+      :loading="action.busy.value === 'passkey'"
+      @click="confirmIdentity"
+    />
     <form
-      v-if="step === 'enter'"
+      v-else-if="step === 'enter'"
       class="ba-form"
       novalidate
       @submit.prevent="sendCode"
@@ -103,13 +114,13 @@ const action = useAuthAction();
 const { inputProps, buttonProps } = useUi();
 
 const dialogOpen = shallowRef(false);
-const step = shallowRef<"enter" | "code">("enter");
+const step = shallowRef<"confirm" | "enter" | "code">("confirm");
 const newEmail = shallowRef("");
 const notice = shallowRef<string | null>(null);
 
 function open() {
   notice.value = null;
-  step.value = "enter";
+  step.value = "confirm";
   newEmail.value = "";
   action.clear();
   dialogOpen.value = true;
@@ -118,6 +129,12 @@ function open() {
 watch(dialogOpen, isOpen => {
   if (!isOpen) action.clear();
 });
+
+/** A passkey check first, so a stolen session alone can't move the account's email. */
+async function confirmIdentity() {
+  const result = await action.run("passkey", () => auth.confirmWithPasskey());
+  if (result && !result.error) step.value = "enter";
+}
 
 async function sendCode() {
   const result = await action.run("email", () =>

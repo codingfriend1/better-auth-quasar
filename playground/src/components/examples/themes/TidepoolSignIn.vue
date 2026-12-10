@@ -47,7 +47,7 @@
         </template>
       </BetterAuthLogin>
       <p class="tidepool__note">
-        No password to remember. We email you a code, or you use a passkey.
+        No password to remember. You sign in with a passkey on your device.
       </p>
     </div>
   </div>

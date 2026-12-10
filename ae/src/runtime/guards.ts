@@ -49,7 +49,8 @@ export function installRouteGuards(
 
     await auth.ready();
 
-    if (!auth.isAuthenticated) {
+    // Signed out, or signed up but not finished setting up passkeys and the backup code
+    if (!auth.isAuthenticated || !auth.isSetupComplete) {
       return { path: routes.signIn, query: { redirect: to.fullPath } };
     }
     if (to.meta.roles?.length && !auth.hasRole(to.meta.roles)) {

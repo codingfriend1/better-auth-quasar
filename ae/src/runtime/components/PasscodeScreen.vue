@@ -1,7 +1,7 @@
 <template>
   <AuthView
     :title="auth.text('passcode.title')"
-    :body="auth.text('passcode.body')"
+    :body="auth.text('passcode.body', { length })"
     :error="action.error.value ?? flow?.error"
     :notice="action.notice.value ?? flow?.notice"
     :level="level"
@@ -59,15 +59,8 @@
       />
     </form>
 
-    <template v-if="$slots.footer || offerLink" #footer>
-      <slot name="footer">
-        <q-btn
-          v-bind="buttonProps('link')"
-          :label="auth.text('passcode.useLink')"
-          :loading="flow?.busy === 'link'"
-          @click="flow?.sendLink()"
-        />
-      </slot>
+    <template v-if="$slots.footer" #footer>
+      <slot name="footer" />
     </template>
   </AuthView>
 </template>
@@ -93,10 +86,10 @@ import { useUi } from "./use-ui";
 
 /**
  * Inside <BetterAuthLogin> or useSignInFlow() it needs no props.
- * Elsewhere, pass `email`, `verify` and `resend` to confirm any emailed passcode.
+ * Elsewhere, pass `email`, `verify` and `resend` to confirm any emailed code.
  */
 const props = defineProps<{
-  /** The address the passcode was sent to. */
+  /** The address the code was sent to. */
   email?: string | undefined;
   /** Checks the code. Resolve with an error to show it and let the user retry. */
   verify?: ((code: string) => Promise<AuthResult>) | undefined;
@@ -112,7 +105,7 @@ const emit = defineEmits<{
 }>();
 
 defineSlots<{
-  /** Below the form. In the sign-in flow it holds "Email me a sign-in link instead". */
+  /** Below the form, e.g. a Cancel link. */
   footer?: () => unknown;
 }>();
 
@@ -131,9 +124,6 @@ const cooldown = shallowRef(RESEND_COOLDOWN);
 let timer: ReturnType<typeof setInterval> | undefined;
 
 const shownEmail = computed(() => props.email ?? flow?.email ?? "");
-const offerLink = computed(
-  () => flow !== null && auth.options.signInMethods.magicLink
-);
 
 function back() {
   if (flow) flow.back();

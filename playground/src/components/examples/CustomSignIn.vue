@@ -4,8 +4,8 @@
     <aside class="custom-sign-in__aside">
       <div class="text-h6">Acme Notes</div>
       <p
-        >Your notes, on every device. Sign in with your email, a passkey, or
-        Google.</p
+        >Your notes, on every device. Sign in with a passkey: no passwords, no
+        codes.</p
       >
       <!-- Your own progress indicator, driven by the flow's state -->
       <q-linear-progress
@@ -18,20 +18,46 @@
 
     <div class="custom-sign-in__main">
       <SignInScreen v-if="flow.step === 'sign-in' || flow.step === 'sign-up'" />
-      <ChooseMethodScreen v-else-if="flow.step === 'choose-method'" />
-      <PasscodeScreen v-else-if="flow.step === 'passcode'" />
-      <LinkSentScreen v-else-if="flow.step === 'link-sent'" />
-      <PasskeySetupScreen v-else-if="flow.step === 'passkey-setup'" />
+      <PasscodeScreen
+        v-else-if="
+          flow.step === 'verify-email' || flow.step === 'recovery-verify'
+        "
+        :key="flow.step"
+      />
+      <PasskeySetupScreen
+        v-else-if="
+          flow.step === 'create-passkey' || flow.step === 'create-backup-key'
+        "
+        :key="flow.step"
+      />
+      <PasskeyNameScreen
+        v-else-if="
+          flow.step === 'name-passkey' || flow.step === 'name-backup-key'
+        "
+        :key="flow.step"
+      />
+      <BackupCodeScreen v-else-if="flow.step === 'backup-code'" />
+      <RecoveryEmailScreen v-else-if="flow.step === 'recovery-email'" />
+      <RecoveryCodeScreen
+        v-else-if="
+          flow.step === 'recovery-backup-code' || flow.step === 'reset-code'
+        "
+        :key="flow.step"
+      />
+      <RecoveryResultScreen v-else :key="flow.step" />
     </div>
   </q-card>
 </template>
 
 <script setup lang="ts">
 import {
-  ChooseMethodScreen,
-  LinkSentScreen,
+  BackupCodeScreen,
   PasscodeScreen,
+  PasskeyNameScreen,
   PasskeySetupScreen,
+  RecoveryCodeScreen,
+  RecoveryEmailScreen,
+  RecoveryResultScreen,
   SignInScreen,
   useSignInFlow
 } from "quasar-app-extension-better-auth-quasar";
@@ -49,9 +75,13 @@ const flow = useSignInFlow({
     })
 });
 
-const order = ["sign-in", "choose-method", "passcode", "passkey-setup"];
-const progress = computed(
-  () => (Math.max(order.indexOf(flow.step), 0) + 1) / order.length
+// Sign-up has three setup steps after the email: passkey, backup key, backup code
+const progress = computed(() =>
+  flow.setupStep
+    ? (flow.setupStep + 1) / 4
+    : flow.step === "verify-email"
+      ? 1 / 4
+      : 0
 );
 </script>
 

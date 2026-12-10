@@ -23,19 +23,24 @@ Sign in and account creation, from the email field to the end of passkey setup.
 ### The flow
 
 ```
-Sign in ──────────────┐            Create account
-  email               │              email
-  Continue ───────────┼──────────────── Create account
-  Continue with passkey                    │
-  Continue with Google…                    │
-                      ▼                    ▼
-        (passkey used on this device before?)
-           yes: Choose how to sign in ──► passkey ──► done
-           no:  Enter your passcode ◄───────────────┘
-                  │       └─ Email me a sign-in link instead ─► Check your email
-                  ▼
-        (no passkey yet?) Set up a passkey ──► done
+Sign in                         Create account
+  Sign in with a passkey ──► done   email ──► 6-digit code ─┐
+  Lost your passkeys?               Continue with Google… ──┤
+        │                                                   ▼
+        │                     1. Create your passkey, name it
+        │                     2. Add your backup key, name it
+        │                     3. Write down your backup code ──► done
+        ▼
+  email ──► 6-digit code ──► backup code ──► Request received
+                                   │          (team review, 7+ days)
+                                   │                 │
+                     "I don't have it"               ▼
+                                   │          emailed Account Security Reset code
+                                   ▼                 │
+        Delete now / Cancel subscription / Wait      └──► steps 1–3 again ──► done
 ```
+
+Signing in with a passkey at any time cancels a pending recovery. Social providers appear only on the create account screen.
 
 When it's done, the user goes to the page they originally wanted (`?redirect=`), or to `routes.afterSignIn`.
 
@@ -43,26 +48,26 @@ Users who are already signed in and open the sign-in page are sent on straight a
 
 ### Props
 
-| Prop        | Type                     | Default                         | What it does                                                        |
-| ----------- | ------------------------ | ------------------------------- | ------------------------------------------------------------------- |
-| `view`      | `"sign-in" \| "sign-up"` | `"sign-in"`                     | The first screen to show                                            |
-| `redirect`  | `boolean`                | `true`                          | Go to the next page when done. Set to `false` to handle it yourself |
-| `providers` | `string[]`               | `signInMethods.socialProviders` | Social providers to show here, e.g. `['google', 'apple']`           |
-| `ui`        | `UiOptions`              | app's `ui`                      | How it looks. See [the `ui` option](customizing.md#the-ui-option)   |
+| Prop        | Type                     | Default                         | What it does                                                               |
+| ----------- | ------------------------ | ------------------------------- | -------------------------------------------------------------------------- |
+| `view`      | `"sign-in" \| "sign-up"` | `"sign-in"`                     | The first screen to show                                                   |
+| `redirect`  | `boolean`                | `true`                          | Go to the next page when done. Set to `false` to handle it yourself        |
+| `providers` | `string[]`               | `signInMethods.socialProviders` | Social providers for the create account screen, e.g. `['google', 'apple']` |
+| `ui`        | `UiOptions`              | app's `ui`                      | How it looks. See [the `ui` option](customizing.md#the-ui-option)          |
 
 ### Events
 
-| Event       | When                                                            |
-| ----------- | --------------------------------------------------------------- |
-| `signed-in` | The user is signed in and has finished or skipped passkey setup |
+| Event       | When                                              |
+| ----------- | ------------------------------------------------- |
+| `signed-in` | The user is signed in and has finished setting up |
 
 ### Slots
 
-| Slot     | Props          | Where                                                                          |
-| -------- | -------------- | ------------------------------------------------------------------------------ |
-| `header` |                | Above every screen, e.g. your logo. Stays in place as the screens change       |
-| `terms`  |                | On "Create your account", above the button, e.g. a terms notice                |
-| `footer` | `{ step, go }` | Replaces the "Need an account? Sign up" line. `go("sign-up")` switches screens |
+| Slot     | Props          | Where                                                                             |
+| -------- | -------------- | --------------------------------------------------------------------------------- |
+| `header` |                | Above every screen, e.g. your logo. Stays in place as the screens change          |
+| `terms`  |                | On "Create your account", above the button, e.g. a terms notice                   |
+| `footer` | `{ step, go }` | Replaces the "New here? Create an account" line. `go("sign-up")` switches screens |
 
 ### Examples
 
@@ -152,9 +157,13 @@ const open = ref(false);
 />
 ```
 
-### Errors from magic links and social sign-in
+### Errors from social providers
 
-When a magic link has expired or a social sign-in is cancelled, Better Auth sends the user back to the sign-in page with `?error=CODE`. `<BetterAuthLogin>` shows a plain message for it, such as "This sign-in link has expired. Please request a new one.", and removes the code from the address bar.
+When creating an account with a provider is cancelled, or someone uses a provider for an email that already has an account, Better Auth sends the user back to the sign-in page with `?error=CODE`. `<BetterAuthLogin>` shows a plain message for it, such as "You already have an account. Sign in with your passkey.", and removes the code from the address bar.
+
+### The link in the reset email
+
+The Account Security Reset email links to `/sign-in?step=reset-code&email=…#code=…`. `<BetterAuthLogin>` opens the reset screen with the email and code filled in (the code travels in the `#fragment`, which browsers never send to servers), so the user only taps Continue.
 
 ## `<BetterAuthAccount>`
 
@@ -170,16 +179,15 @@ Everything a signed-in user manages about their account.
 
 It shows these sections:
 
-| Section               | What users can do                                            | Shown when                    |
-| --------------------- | ------------------------------------------------------------ | ----------------------------- |
-| Primary email address | See it and whether it's verified, change it with a passcode  | Always                        |
-| Passkeys              | Add, rename and remove passkeys                              | Passkeys are on and supported |
-| Your data             | Request a copy of their data                                 | `onDataExportRequest` is set  |
-| Sign out / Delete     | Sign out, or permanently delete the account after confirming | Always                        |
+| Section               | What users can do                                                                                                   | Shown when                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Primary email address | See it; change it after a passkey check and a code sent to the new address                                          | Always                       |
+| Passkeys              | Add, rename and remove. Removing one of the last two asks for a new one first                                       | Passkeys are supported       |
+| Backup code           | See when it was made; create a new one after a passkey check (the old one stops working)                            | Always                       |
+| Your data             | Request a copy of their data                                                                                        | `onDataExportRequest` is set |
+| Sign out / Delete     | Sign out; delete the account now or on a date, after a passkey check; keep an account that's scheduled for deletion | Always                       |
 
-Changing the email and confirming a deletion open in a dialog, so the user never loses their place. Messages appear inside the section they belong to.
-
-Deleting the account and changing the email need a recent sign-in. If the session is too old, the user sees "For your security, please sign in again before making this change." with a "Sign in again" link that brings them back here afterwards.
+Dialogs keep the user in place, and messages appear inside the section they belong to. Every sensitive change asks for a passkey right there, so nobody has to sign out and back in.
 
 ### Props
 

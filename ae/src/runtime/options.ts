@@ -14,16 +14,14 @@ export interface BetterAuthQuasarOptions {
   /** Path where Better Auth is mounted on the server. Default: "/api/auth". */
   basePath?: string;
 
-  /** Turn optional sign-in methods on or off. The emailed code is always available. */
+  /**
+   * Accounts sign in with passkeys only. Social providers configured on your server
+   * can be offered on the create account screen, e.g. ["google", "apple"]: they skip
+   * the email code, then the user sets up passkeys like everyone else. They are never
+   * offered for signing in, because every account needs its passkey anyway.
+   */
   signInMethods?: {
-    /** Sign in with a passkey (Face ID, Touch ID, Windows Hello, security key). Default: true. */
-    passkey?: boolean;
-    /** Offer "Email me a sign-in link instead". Default: true. */
-    magicLink?: boolean;
-    /**
-     * Social providers configured on your server, shown as "Continue with Google" etc.
-     * Default: none.
-     */
+    /** Shown as "Continue with Google" etc. on the create account screen. Default: none. */
     socialProviders?: string[];
   };
 
@@ -37,7 +35,7 @@ export interface BetterAuthQuasarOptions {
   /** How the components look. Can also be set per component with the `ui` prop. */
   ui?: UiOptions;
 
-  /** Number of digits in the emailed passcode. Must match the server. Default: 6. */
+  /** Number of digits in emailed codes. Must match the server. Default: 6. */
   passcodeLength?: number;
 
   /** App routes the extension redirects to. */
@@ -132,6 +130,13 @@ export function resolveUi(
   };
 }
 
+export type AccountStatus =
+  | "pending"
+  | "active"
+  | "recovery_review"
+  | "recovery_approved"
+  | "needs_reset";
+
 /** The user fields the extension relies on. Your server can add more. */
 export interface AuthUser {
   id: string;
@@ -140,6 +145,17 @@ export interface AuthUser {
   name: string;
   image?: string | null | undefined;
   role?: string | string[] | null | undefined;
+  /**
+   * Set by the server's account-security plugin. "pending" means sign-up isn't finished
+   * (passkey, backup key and backup code); such users only see the setup screens.
+   */
+  accountStatus?: AccountStatus | null | undefined;
+  /** When the account will be deleted, if a deletion is scheduled. */
+  deleteAfter?: Date | string | null | undefined;
+  /** Why: "recovery_failed", "inactive" or "user_requested". */
+  deletionReason?: string | null | undefined;
+  /** When the current backup code was created. */
+  backupCodeCreatedAt?: Date | string | null | undefined;
   createdAt: Date;
   updatedAt: Date;
   [field: string]: unknown;
@@ -154,8 +170,6 @@ export function resolveOptions(options: BetterAuthQuasarOptions) {
     baseURL: options.baseURL?.replace(/\/+$/, ""),
     basePath: options.basePath ?? "/api/auth",
     signInMethods: {
-      passkey: options.signInMethods?.passkey ?? true,
-      magicLink: options.signInMethods?.magicLink ?? true,
       socialProviders: options.signInMethods?.socialProviders ?? []
     },
     passcodeLength: options.passcodeLength ?? 6,

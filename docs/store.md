@@ -11,7 +11,10 @@ const auth = useBetterAuthStore();
 - [State](#state)
 - [How actions report errors](#how-actions-report-errors)
 - [Signing in](#signing-in)
+- [Creating an account](#creating-an-account)
 - [Passkeys](#passkeys)
+- [Account recovery](#account-recovery)
+- [Reviewing recovery requests](#reviewing-recovery-requests)
 - [Account](#account)
 - [Session](#session)
 - [Roles](#roles)
@@ -21,16 +24,16 @@ const auth = useBetterAuthStore();
 
 ## State
 
-| Property                 | Type                  | What it is                                                                                                   |
-| ------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `user`                   | `AuthUser \| null`    | The signed-in user: `id`, `email`, `emailVerified`, `name`, `image`, `role`, and any fields your server adds |
-| `session`                | `AuthSession \| null` | The current session: `id`, `expiresAt`, …                                                                    |
-| `isAuthenticated`        | `boolean`             | `true` when someone is signed in                                                                             |
-| `isLoading`              | `boolean`             | `true` until the first session check finishes                                                                |
-| `hasPasskeyOnThisDevice` | `boolean`             | A passkey was used or created in this browser before                                                         |
-| `passkeysSupported`      | `boolean`             | This browser can use passkeys                                                                                |
-| `canExportData`          | `boolean`             | The app set `onDataExportRequest`                                                                            |
-| `options`                | object                | Your settings, with defaults filled in                                                                       |
+| Property            | Type                  | What it is                                                                                                   |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `user`              | `AuthUser \| null`    | The signed-in user: `id`, `email`, `emailVerified`, `name`, `image`, `role`, and any fields your server adds |
+| `session`           | `AuthSession \| null` | The current session: `id`, `expiresAt`, …                                                                    |
+| `isAuthenticated`   | `boolean`             | `true` when someone is signed in                                                                             |
+| `isSetupComplete`   | `boolean`             | `true` once the account has two passkeys and a backup code (`user.accountStatus` isn't `"pending"`)          |
+| `isLoading`         | `boolean`             | `true` until the first session check finishes                                                                |
+| `passkeysSupported` | `boolean`             | This browser can use passkeys                                                                                |
+| `canExportData`     | `boolean`             | The app set `onDataExportRequest`                                                                            |
+| `options`           | object                | Your settings, with defaults filled in                                                                       |
 
 The store stays up to date by itself: after signing in or out, when the window regains focus, and when the user signs in or out in another tab.
 
@@ -39,7 +42,7 @@ The store stays up to date by itself: after signing in or out, when the window r
 Actions never throw. Each returns `{ data, error }`:
 
 ```ts
-const { error } = await auth.sendSignInCode(email);
+const { error } = await auth.startSignUp(email);
 
 if (error) {
   error.code; // stable, for your code: "INVALID_EMAIL"
@@ -56,85 +59,113 @@ Errors are understood in both of these shapes:
 
 Common codes:
 
-| Code                | When                                      |
-| ------------------- | ----------------------------------------- |
-| `INVALID_EMAIL`     | The email doesn't look valid              |
-| `INVALID_OTP`       | Wrong passcode                            |
-| `OTP_EXPIRED`       | The passcode expired                      |
-| `TOO_MANY_ATTEMPTS` | Too many wrong passcodes                  |
-| `TOO_MANY_REQUESTS` | The server's rate limit was hit           |
-| `AUTH_CANCELLED`    | The user closed the passkey prompt        |
-| `SESSION_NOT_FRESH` | A sensitive change needs a recent sign-in |
-| `NETWORK_ERROR`     | The server couldn't be reached            |
-| `SERVER_ERROR`      | The server had a problem                  |
+| Code                  | When                                           |
+| --------------------- | ---------------------------------------------- |
+| `INVALID_EMAIL`       | The email doesn't look valid                   |
+| `INVALID_OTP`         | Wrong emailed code                             |
+| `OTP_EXPIRED`         | The emailed code expired                       |
+| `TOO_MANY_ATTEMPTS`   | Too many wrong codes                           |
+| `TOO_MANY_REQUESTS`   | The server's rate limit was hit                |
+| `AUTH_CANCELLED`      | The user closed the passkey prompt             |
+| `PASSKEY_MINIMUM`     | Removing would leave fewer than two passkeys   |
+| `BACKUP_CODE_INVALID` | Wrong backup code during recovery              |
+| `RESET_CODE_INVALID`  | Wrong Account Security Reset code              |
+| `SESSION_NOT_FRESH`   | A sensitive change needs a passkey check first |
+| `NETWORK_ERROR`       | The server couldn't be reached                 |
+| `SERVER_ERROR`        | The server had a problem                       |
 
 The full list is in [Customizing](customizing.md#error-messages).
 
 ## Signing in
 
-### `sendSignInCode(email)`
-
-Emails a one-time passcode. Works for new and existing accounts, so it's used for both sign-in and sign-up. The email is trimmed and lowercased for you.
-
-```ts
-const { error } = await auth.sendSignInCode("jane@example.com");
-```
-
-### `signInWithCode(email, code)`
-
-Signs in with the passcode. Creates the account if it's new. Spaces in the code are ignored.
-
-```ts
-const { error } = await auth.signInWithCode("jane@example.com", "123456");
-```
-
-### `sendSignInLink(email, redirectTo?)`
-
-Emails a magic link. When opened, it signs the user in and goes to `redirectTo` (default: `routes.afterSignIn`). New users land on the sign-in page to set up a passkey.
-
-```ts
-const { error } = await auth.sendSignInLink("jane@example.com", "/welcome");
-```
+Accounts sign in with a passkey, and only with a passkey. There's no email field on the sign-in screen, so nobody can use it to find out which emails have accounts.
 
 ### `signInWithPasskey({ autoFill? })`
 
-Opens the browser's passkey prompt. With `autoFill: true`, it waits quietly until the user picks a passkey from the email field's suggestions instead (the field needs `autocomplete="username webauthn"`).
+Opens the browser's passkey prompt. With `autoFill: true`, it waits quietly until the user picks a passkey from an email field's suggestions instead (the field needs `autocomplete="username webauthn"`). If the account hasn't finished setting up, `isSetupComplete` stays `false` and the sign-in screens continue with setup.
 
 ```ts
 const { error } = await auth.signInWithPasskey();
 ```
 
-### `signInWithProvider(provider, redirectTo?)`
+### `confirmWithPasskey()`
 
-Goes to the provider's sign-in page, such as `"google"`. The provider must be listed in `signInMethods.socialProviders` and set up on the server.
+The same passkey prompt, used right before sensitive changes (changing the email, a new backup code, deleting the account). The server treats the session as fresh for a few minutes afterwards.
+
+## Creating an account
+
+A new account is: a confirmed email, a passkey, a backup key (a second passkey, ideally a security key), and a backup code the user writes down. Until all four exist the account is `pending`: the server lets it do nothing but finish setting up, and deletes it if it's left unfinished.
+
+| Action                          | What it does                                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `startSignUp(email)`            | Emails a 6-digit code. If the email already has an account, the server emails a note instead; the screen looks the same |
+| `verifySignUpCode(email, code)` | Confirms the email and creates the `pending` account, signed in                                                         |
+| `signUpWithProvider(provider)`  | Creates the account with a social provider (it confirms the email), then comes back to the setup screens                |
+| `addPasskey(name?)`             | Creates a passkey (see [Passkeys](#passkeys)); call it twice, with a different device the second time                   |
+| `createBackupCode()`            | Returns the backup code, once. The server keeps only a hash                                                             |
+| `finishSetup()`                 | Activates the account once both passkeys and the backup code exist                                                      |
 
 ```ts
-await auth.signInWithProvider("google");
+await auth.startSignUp("jane@example.com");
+await auth.verifySignUpCode("jane@example.com", "123456");
+await auth.addPasskey("MacBook");
+await auth.addPasskey("YubiKey"); // a different device: the same one can't hold two
+const { data: code } = await auth.createBackupCode(); // show it, ask the user to write it down
+await auth.finishSetup();
 ```
 
 ## Passkeys
 
-| Action                    | Returns                      | What it does                      |
-| ------------------------- | ---------------------------- | --------------------------------- |
-| `addPasskey(name?)`       | `{ data, error }`            | Creates a passkey on this device  |
-| `listPasskeys()`          | `{ data: Passkey[], error }` | The user's passkeys, newest first |
-| `renamePasskey(id, name)` | `{ data, error }`            | Renames one                       |
-| `removePasskey(id)`       | `{ data, error }`            | Removes one                       |
+Every account keeps at least two passkeys.
+
+| Action                      | Returns                      | What it does                                                                          |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `addPasskey(name?)`         | `{ data: Passkey, error }`   | Creates a passkey; asks for an existing one first if the server wants a fresh session |
+| `listPasskeys()`            | `{ data: Passkey[], error }` | The user's passkeys, newest first                                                     |
+| `renamePasskey(id, name)`   | `{ data, error }`            | Renames one                                                                           |
+| `removePasskey(id)`         | `{ data, error }`            | Removes one. Fails with `PASSKEY_MINIMUM` when only two are left                      |
+| `replacePasskey(id, name?)` | `{ data: Passkey, error }`   | Creates a new passkey, then removes the old one                                       |
 
 ```ts
 const { data: passkeys } = await auth.listPasskeys();
 // [{ id, name, createdAt, deviceType }]
 ```
 
+## Account recovery
+
+For users who lost both passkeys. They need their email and their backup code, and then a team member's approval after a waiting period (7 days by default, set on the server).
+
+| Action                                     | What it does                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `sendRecoveryCode(email)`                  | Emails a 6-digit code (only if the account exists; the answer looks the same either way)                           |
+| `checkRecoveryCode(email, code)`           | Checks that code without using it up                                                                               |
+| `requestRecovery(email, code, backupCode)` | Files the request. Returns the date it can be reviewed. The backup code is used up                                 |
+| `redeemResetCode(email, resetCode)`        | Uses the emailed Account Security Reset code: removes the old passkeys and signs in to set up new ones             |
+| `giveUpRecovery(email, code, choice)`      | `"delete"` the account now, `"cancel-subscription"`, or `"wait"` for automatic deletion. Returns the deletion date |
+
+Signing in with a passkey at any point cancels an open recovery request and a deletion that followed a failed recovery.
+
+## Reviewing recovery requests
+
+For team members with the reviewer role (by default `admin`). `<RecoveryReviewQueue />` uses these.
+
+| Action                       | What it does                                                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `listRecoveryRequests()`     | Open requests, oldest first, with the email, times, IP address and browser                                                         |
+| `approveRecovery(requestId)` | Approves a request after its waiting period, which emails the reset code                                                           |
+| `denyRecovery(requestId)`    | Denies it, which schedules the account for deletion                                                                                |
+| `resetUserPasskeys(email)`   | For an account that can't sign in at all (e.g. an older account with no passkey): removes its passkeys and emails a reset code now |
+
 ## Account
 
 ### `sendEmailChangeCode(newEmail)` and `changeEmail(newEmail, code)`
 
-Changing the email takes two steps, so the user proves they own the new address.
+Changing the email takes a passkey check, then a code sent to the new address, so the change comes from the account's owner and the new address really works.
 
 ```ts
+await auth.confirmWithPasskey();
 await auth.sendEmailChangeCode("jane@new-domain.com");
-// the user receives a passcode at the new address
+// the user receives a code at the new address
 const { error } = await auth.changeEmail("jane@new-domain.com", "123456");
 ```
 
@@ -148,14 +179,20 @@ Signs out. The local state is cleared even if the server can't be reached.
 
 ### `deleteAccount()`
 
-Permanently deletes the account. Needs a recent sign-in, otherwise returns `SESSION_NOT_FRESH`.
+Permanently deletes the account now. Call `confirmWithPasskey()` first, otherwise it returns `SESSION_NOT_FRESH`.
 
 ```ts
-const { error } = await auth.deleteAccount();
-if (error?.code === "SESSION_NOT_FRESH") {
-  // ask the user to sign in again
-}
+const confirmed = await auth.confirmWithPasskey();
+if (!confirmed.error) await auth.deleteAccount();
 ```
+
+### `scheduleDeletion(date)` and `cancelDeletion()`
+
+Deletes the account on a date the user picks (call `confirmWithPasskey()` first), and ends the subscription then. `user.deleteAfter` holds the date; `cancelDeletion()` clears it.
+
+### `createBackupCode()`
+
+Also used to replace the backup code from the account page, after `confirmWithPasskey()`. The old code stops working.
 
 ## Session
 
@@ -193,7 +230,7 @@ Returns a piece of interface text, with your `messages` overrides and `{placehol
 
 ```ts
 auth.text("signIn.title"); // "Sign in"
-auth.text("signIn.withProvider", { provider: "Google" }); // "Continue with Google"
+auth.text("signUp.withProvider", { provider: "Google" }); // "Continue with Google"
 ```
 
 ## The Better Auth client
@@ -244,52 +281,32 @@ async function signOut() {
 <q-btn v-if="auth.hasRole('admin')" label="Admin panel" to="/admin" />
 ```
 
-**A minimal passcode form of your own:**
+**A sign-in button of your own:**
 
 ```vue
 <template>
-  <q-form v-if="!codeSent" @submit="sendCode">
-    <q-input v-model="email" type="email" label="Email" autocomplete="email" />
-    <q-btn type="submit" label="Continue" :loading="busy" />
-  </q-form>
-
-  <q-form v-else @submit="verify">
-    <q-input
-      v-model="code"
-      label="Passcode"
-      inputmode="numeric"
-      autocomplete="one-time-code"
-    />
-    <q-btn type="submit" label="Sign in" :loading="busy" />
-  </q-form>
-
+  <q-btn label="Sign in with a passkey" :loading="busy" @click="signIn" />
   <p v-if="message" role="alert">{{ message }}</p>
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
+import { useRouter } from "vue-router";
 import { useBetterAuthStore } from "quasar-app-extension-better-auth-quasar";
 
 const auth = useBetterAuthStore();
-const email = ref("");
-const code = ref("");
-const codeSent = ref(false);
+const router = useRouter();
 const busy = ref(false);
 const message = ref("");
 
-async function sendCode() {
+async function signIn() {
   busy.value = true;
-  const { error } = await auth.sendSignInCode(email.value);
+  const { error } = await auth.signInWithPasskey();
   busy.value = false;
   message.value = error?.message ?? "";
-  codeSent.value = !error;
-}
-
-async function verify() {
-  busy.value = true;
-  const { error } = await auth.signInWithCode(email.value, code.value);
-  busy.value = false;
-  message.value = error?.message ?? "";
+  if (error) return;
+  // Not finished setting up yet: the sign-in page picks up where they stopped
+  await router.push(auth.isSetupComplete ? "/" : "/sign-in");
 }
 </script>
 ```

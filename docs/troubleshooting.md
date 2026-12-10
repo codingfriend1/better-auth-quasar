@@ -2,7 +2,7 @@
 
 - ["We couldn't reach the server"](#we-couldnt-reach-the-server)
 - [I sign in, but the app still shows me as signed out](#i-sign-in-but-the-app-still-shows-me-as-signed-out)
-- [The passcode email never arrives](#the-passcode-email-never-arrives)
+- [The email code never arrives](#the-email-code-never-arrives)
 - [Passkeys don't work](#passkeys-dont-work)
 - [A social button shows "That sign-in option isn't set up yet"](#a-social-button-shows-that-sign-in-option-isnt-set-up-yet)
 - [Changing email or deleting the account says to sign in again](#changing-email-or-deleting-the-account-says-to-sign-in-again)
@@ -26,7 +26,7 @@ The session cookie isn't being stored or sent.
 - If the app and server are on completely different sites (not just different subdomains), you need `sameSite: "none"` cookies over HTTPS. See [different domains](server-setup.md#when-the-app-and-server-are-on-different-domains).
 - Safari blocks some third-party cookies. Serving the auth server from a subdomain of your app's domain avoids this.
 
-## The passcode email never arrives
+## The email code never arrives
 
 - Check your server logs. If `sendVerificationOTP` isn't implemented, Better Auth logs "send email verification is not implemented".
 - Check the spam folder, and that your email service has SPF and DKIM set up for the sending domain.
@@ -36,7 +36,8 @@ The session cookie isn't being stored or sent.
 
 - Passkeys need HTTPS, except on `localhost`.
 - The server's passkey `rpID` must be your app's domain or a parent of it, and `origin` must be the app's exact address. See [Passkeys](server-setup.md#passkeys).
-- If the "Continue with passkey" button is missing, the browser doesn't support passkeys, or `signInMethods.passkey` is `false`.
+- If "Sign in with a passkey" says the browser can't use passkeys, the browser doesn't support WebAuthn. Ask the user to update it.
+- A device can hold only one passkey per account, so the backup key must be a security key or a different device.
 
 ## A social button shows "That sign-in option isn't set up yet"
 
@@ -44,7 +45,7 @@ The provider is in `signInMethods.socialProviders` in the app, but not in `socia
 
 ## Changing email or deleting the account says to sign in again
 
-That's expected. Sensitive changes need a recent sign-in. Click "Sign in again", sign in, and you'll be brought back to the account page. You can change how recent with `session.freshAge` on the server.
+That's expected. Sensitive changes need a recent sign-in. Click "Confirm with passkey" and try again. You can change how recent with `session.freshAge` on the server.
 
 ## "The store was used before the extension was set up"
 

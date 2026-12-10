@@ -42,6 +42,6 @@ Each request gets its own store and client, so one visitor's session can never l
     : "https://auth.example.com";
   ```
 
-  Passkeys, magic links and social sign-in always run in the browser, so they use the public address.
+  Passkeys and social sign-up always run in the browser, so they use the public address.
 
 - Cookies must be readable by the SSR server, so the app and the auth server should share a domain (for example `app.example.com` and `auth.example.com`).

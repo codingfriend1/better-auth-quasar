@@ -13,20 +13,40 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { toAuthError } from "../errors";
+import { toAuthError, type AuthResult } from "../errors";
 import { afterSignInPath } from "../guards";
-import { useBetterAuthStore } from "../store";
+import { useBetterAuthStore, type Passkey } from "../store";
 import { useAuthAction } from "./use-auth-action";
 import { usePasskeysAvailable } from "./use-passkeys-available";
 
-/** The screens of the sign-in flow, in the order a user usually meets them. */
+/** The screens of the sign-in flow. */
 export type SignInStep =
+  // Signing in and creating an account
   | "sign-in"
   | "sign-up"
-  | "choose-method"
-  | "passcode"
-  | "link-sent"
-  | "passkey-setup";
+  | "verify-email"
+  // Setting up a new account (also after a reset)
+  | "create-passkey"
+  | "name-passkey"
+  | "create-backup-key"
+  | "name-backup-key"
+  | "backup-code"
+  // Lost your passkeys?
+  | "recovery-email"
+  | "recovery-verify"
+  | "recovery-backup-code"
+  | "recovery-submitted"
+  | "reset-code"
+  | "recovery-failed";
+
+/** Which step of the three-step setup a screen belongs to. */
+export const setupSteps: Partial<Record<SignInStep, number>> = {
+  "create-passkey": 1,
+  "name-passkey": 1,
+  "create-backup-key": 2,
+  "name-backup-key": 2,
+  "backup-code": 3
+};
 
 export interface SignInFlowOptions {
   /** The first screen. Default: "sign-in". */
@@ -36,9 +56,9 @@ export interface SignInFlowOptions {
    * Set to false to handle `onSignedIn` yourself, e.g. inside a dialog. Default: true.
    */
   redirect?: MaybeRefOrGetter<boolean>;
-  /** Social providers to offer here. Default: the `signInMethods.socialProviders` option. */
+  /** Social providers to offer on the create account screen. Default: the `signInMethods.socialProviders` option. */
   providers?: MaybeRefOrGetter<string[] | undefined>;
-  /** Called once the user is signed in and has finished any optional steps. */
+  /** Called once the user is signed in and has finished setting up. */
   onSignedIn?: () => void;
 }
 
@@ -49,9 +69,9 @@ const flowKey: InjectionKey<SignInFlow> = Symbol(
 );
 
 /**
- * The whole sign-in flow without any markup: which screen is showing, the email,
- * errors, and every action. The screens (SignInScreen, PasscodeScreen, ...) placed
- * in this component's template use it automatically.
+ * The whole sign-in, sign-up and recovery flow without any markup: which screen is
+ * showing, the email, errors, and every action. The screens placed in this
+ * component's template use it automatically.
  *
  * Use it to build your own layout:
  *
@@ -67,113 +87,207 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
   const firstView = () => toValue(options.view) ?? "sign-in";
   const shouldRedirect = () => toValue(options.redirect) ?? true;
 
-  const step = shallowRef<SignInStep>(
-    // A new user arriving from a magic link or social sign-in
-    route.query.step === "passkey-setup" && auth.isAuthenticated
-      ? "passkey-setup"
-      : firstView()
-  );
+  const step = shallowRef<SignInStep>(firstView());
+  /** The email typed on the sign-up, recovery or reset screen. */
   const email = shallowRef("");
-  /** Where "Use a different email" returns to. */
-  const lastEmailStep = shallowRef<"sign-in" | "sign-up">(firstView());
+  /** The emailed recovery code, kept for the next recovery steps. */
+  const recoveryCode = shallowRef("");
+  /** The passkey being named. */
+  const newPasskey = shallowRef<Passkey | null>(null);
+  /** The backup code to write down. Exists only in memory, only until the user finishes. */
+  const backupCode = shallowRef<string | null>(null);
+  /** When a recovery request can be reviewed. */
+  const reviewableAt = shallowRef<Date | null>(null);
+  /** When the account will be deleted, after giving up on recovery. */
+  const deleteAfter = shallowRef<Date | null>(null);
+  /** The reset code from the emailed link, if the user came from it. */
+  const resetCode = shallowRef("");
 
   const offerPasskey = usePasskeysAvailable();
   const redirectTo = computed(() => afterSignInPath(route, auth.options));
 
   function go(next: SignInStep) {
     action.clear();
-    if (next === "sign-in" || next === "sign-up") lastEmailStep.value = next;
     step.value = next;
   }
 
-  /** Back to the screen where the email was typed. */
+  /** Back to where the email was typed. */
   function back() {
-    go(lastEmailStep.value);
+    if (step.value === "recovery-verify") go("recovery-email");
+    else if (step.value === "verify-email") go("sign-up");
+    else go(firstView());
   }
 
   function clearEmailError() {
     if (action.error.value?.code === "INVALID_EMAIL") action.clear();
   }
 
-  /** Checks the email, then offers a passkey (if used on this device before) or sends a passcode. */
-  async function continueWithEmail() {
-    // Catch typos here, while the email field is still on screen
+  /** Runs an action and shows its error; returns true when it worked. */
+  async function attempt(
+    name: string,
+    call: () => Promise<AuthResult<unknown>>
+  ): Promise<boolean> {
+    const result = await action.run(name, call);
+    return !!result && !result.error;
+  }
+
+  function checkedEmail(): boolean {
     const checked = auth.checkEmail(email.value);
     if (checked.error) {
       action.error.value = checked.error;
-      return;
+      return false;
     }
     email.value = checked.data;
+    return true;
+  }
+
+  // ── Sign in ───────────────────────────────────────────────────────────────
+
+  async function signInWithPasskey() {
+    if (await attempt("passkey", () => auth.signInWithPasskey()))
+      await afterSignIn();
+  }
+
+  /** Signed in: finish, or carry on with setup if it isn't done. */
+  async function afterSignIn() {
+    if (auth.isSetupComplete) finish();
+    else await resumeSetup();
+  }
+
+  // ── Sign up ───────────────────────────────────────────────────────────────
+
+  async function continueWithEmail() {
+    if (!checkedEmail()) return;
     action.clear();
+    if (await attempt("email", () => auth.startSignUp(email.value)))
+      go("verify-email");
+  }
 
-    if (
-      step.value === "sign-in" &&
-      offerPasskey.value &&
-      auth.hasPasskeyOnThisDevice
-    ) {
-      go("choose-method");
-      return;
+  function signUpWithProvider(provider: string) {
+    return action.run(provider, () => auth.signUpWithProvider(provider));
+  }
+
+  /** For PasscodeScreen: checks the code on the sign-up or recovery screen. */
+  async function verifyCode(code: string): Promise<AuthResult> {
+    if (step.value === "recovery-verify") {
+      const result = await auth.checkRecoveryCode(email.value, code);
+      if (!result.error) {
+        recoveryCode.value = code;
+        go("recovery-backup-code");
+      }
+      return result;
     }
-    await sendCode();
-  }
-
-  async function sendCode() {
-    const result = await action.run("email", () =>
-      auth.sendSignInCode(email.value)
-    );
-    if (result && !result.error) go("passcode");
-  }
-
-  function resendCode() {
-    return auth.sendSignInCode(email.value);
-  }
-
-  async function verifyCode(code: string) {
-    const result = await auth.signInWithCode(email.value, code);
-    if (!result.error) await afterPasscodeSignIn();
+    const result = await auth.verifySignUpCode(email.value, code);
+    if (!result.error) await resumeSetup();
     return result;
   }
 
-  /** New users, and users without a passkey, are offered one. */
-  async function afterPasscodeSignIn() {
-    if (offerPasskey.value) {
-      const passkeys = await auth.listPasskeys();
-      if (passkeys.data?.length === 0) {
-        go("passkey-setup");
-        return;
-      }
-    }
-    finish();
+  /** For PasscodeScreen: sends a new code. */
+  function resendCode(): Promise<AuthResult> {
+    return step.value === "recovery-verify"
+      ? auth.sendRecoveryCode(email.value)
+      : auth.startSignUp(email.value);
   }
 
-  async function signInWithPasskey() {
-    const result = await action.run("passkey", () => auth.signInWithPasskey());
-    if (result && !result.error) finish();
-  }
-
-  function signInWithProvider(provider: string) {
-    return action.run(provider, () =>
-      auth.signInWithProvider(provider, redirectTo.value)
-    );
-  }
-
-  async function sendLink() {
-    const result = await action.run("link", () =>
-      auth.sendSignInLink(email.value, redirectTo.value)
-    );
-    if (result && !result.error) go("link-sent");
-  }
-
-  async function resendLink() {
-    const result = await action.run("link", () =>
-      auth.sendSignInLink(email.value, redirectTo.value)
-    );
-    if (result && !result.error) action.notice.value = auth.text("link.resent");
+  /** Picks up setup where it stopped, from what the server already has. */
+  async function resumeSetup() {
+    const passkeys = await auth.listPasskeys();
+    const count = passkeys.data?.length ?? 0;
+    if (count === 0) go("create-passkey");
+    else if (count === 1) go("create-backup-key");
+    else await showBackupCode();
   }
 
   async function createPasskey() {
+    const backup = step.value === "create-backup-key";
     const result = await action.run("passkey", () => auth.addPasskey());
-    if (result && !result.error) finish();
+    if (!result || result.error) return;
+    newPasskey.value = result.data;
+    go(backup ? "name-backup-key" : "name-passkey");
+  }
+
+  async function namePasskey(name: string) {
+    const passkey = newPasskey.value;
+    const backup = step.value === "name-backup-key";
+    if (passkey && name.trim()) {
+      const renamed = await attempt("name", () =>
+        auth.renamePasskey(passkey.id, name)
+      );
+      if (!renamed) return;
+    }
+    newPasskey.value = null;
+    if (backup) await showBackupCode();
+    else go("create-backup-key");
+  }
+
+  async function showBackupCode() {
+    const result = await action.run("backup-code", () =>
+      auth.createBackupCode()
+    );
+    if (!result || result.error) return;
+    backupCode.value = result.data;
+    go("backup-code");
+  }
+
+  async function finishSetup() {
+    if (await attempt("finish", () => auth.finishSetup())) {
+      backupCode.value = null;
+      finish();
+    }
+  }
+
+  // ── Lost your passkeys? ───────────────────────────────────────────────────
+
+  function startRecovery() {
+    go("recovery-email");
+  }
+
+  async function sendRecoveryCode() {
+    if (!checkedEmail()) return;
+    action.clear();
+    if (await attempt("email", () => auth.sendRecoveryCode(email.value)))
+      go("recovery-verify");
+  }
+
+  async function submitBackupCode(code: string) {
+    const result = await action.run("recover", () =>
+      auth.requestRecovery(email.value, recoveryCode.value, code)
+    );
+    if (!result) return;
+    if (result.error) {
+      // Out of tries: the user can still choose what happens to the account
+      if (result.error.code === "TOO_MANY_ATTEMPTS") go("recovery-failed");
+      return;
+    }
+    reviewableAt.value = result.data;
+    go("recovery-submitted");
+  }
+
+  function noBackupCode() {
+    go("recovery-failed");
+  }
+
+  async function redeemResetCode(code: string) {
+    if (!checkedEmail()) return;
+    if (await attempt("reset", () => auth.redeemResetCode(email.value, code))) {
+      resetCode.value = "";
+      await resumeSetup();
+    }
+  }
+
+  async function giveUp(choice: "delete" | "cancel-subscription" | "wait") {
+    const result = await action.run(choice, () =>
+      auth.giveUpRecovery(email.value, recoveryCode.value, choice)
+    );
+    if (!result || result.error) return;
+    deleteAfter.value = result.data;
+    const date = result.data ? formatDate(result.data) : "";
+    action.notice.value =
+      choice === "delete"
+        ? auth.text("recoveryFailed.deleted")
+        : choice === "cancel-subscription"
+          ? auth.text("recoveryFailed.subscriptionCancelled", { date })
+          : auth.text("recoveryFailed.waitBody", { date });
   }
 
   function finish() {
@@ -194,69 +308,105 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     // Waits quietly until the user picks a passkey from the email field's suggestions
     const result = await auth.signInWithPasskey({ autoFill: true });
     autoFillActive = false;
-    if (!result.error) finish();
+    if (!result.error) await afterSignIn();
   }
 
   onMounted(async () => {
-    // Already signed in (e.g. opened the sign-in page from a bookmark): move on
-    if (step.value === "sign-in" || step.value === "sign-up") {
-      await auth.ready();
-      if (auth.isAuthenticated && shouldRedirect()) {
-        void router.replace(redirectTo.value);
-        return;
-      }
+    await auth.ready();
+    const query = route.query;
+
+    // Signed in but setup isn't finished (e.g. a social sign-up, or a refresh mid-setup)
+    if (auth.isAuthenticated && !auth.isSetupComplete) {
+      await resumeSetup();
+    } else if (auth.isAuthenticated && shouldRedirect()) {
+      // Already signed in (e.g. opened the sign-in page from a bookmark): move on
+      void router.replace(redirectTo.value);
+      return;
+    } else if (query.step === "reset-code") {
+      // From the Account Security Reset email: the code is in the #fragment
+      if (typeof query.email === "string") email.value = query.email;
+      const fromLink = new URLSearchParams(route.hash.slice(1)).get("code");
+      if (fromLink) resetCode.value = fromLink;
+      void router.replace({ query: {}, hash: "" });
+      go("reset-code");
     }
-    // Errors coming back from a magic link or social sign-in (?error=CODE)
-    const code = route.query.error;
+
+    // Errors coming back from a social provider (?error=CODE)
+    const code = query.error;
     if (typeof code === "string" && code) {
       action.error.value = toAuthError({ code }, auth.options);
-      // Remove it from the address bar so a refresh doesn't show it again
-      const { error: _removed, ...query } = route.query;
-      void router.replace({ query });
+      const { error: _removed, ...rest } = query;
+      void router.replace({ query: rest });
     }
-    if (step.value === "sign-in") void startPasskeyAutoFill();
+    if (step.value === "sign-up") void startPasskeyAutoFill();
   });
 
   watch(step, next => {
-    if (next === "sign-in") void startPasskeyAutoFill();
+    if (next === "sign-up") void startPasskeyAutoFill();
   });
 
   onBeforeUnmount(() => {
     autoFillActive = false;
   });
 
+  function formatDate(value: Date) {
+    return value.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+  }
+
   const flow = reactive({
     /** The screen to show. */
     step,
-    /** The email typed on the first screen. */
+    /** 1, 2 or 3 during account setup, otherwise null. */
+    setupStep: computed(() => setupSteps[step.value] ?? null),
+    /** The email typed on the sign-up, recovery or reset screen. */
     email,
-    /** Name of the action in progress ("email", "passkey", "link", or a provider), or null. */
+    /** The passkey being named. */
+    newPasskey,
+    /** The backup code to write down, during setup. */
+    backupCode,
+    /** When a recovery request can be reviewed. */
+    reviewableAt,
+    /** When the account will be deleted, after giving up on recovery. */
+    deleteAfter,
+    /** A reset code from the emailed link, to fill in. */
+    resetCode,
+    /** Name of the action in progress, or null. */
     busy: action.busy,
     /** The latest error, with a message ready to show. */
     error: action.error,
-    /** A short confirmation, e.g. "We sent a new link." */
+    /** A short confirmation, e.g. "We sent a new code." */
     notice: action.notice,
     /** True when this browser can use passkeys (false during SSR). */
     offerPasskey,
-    /** Social providers to show: the `providers` option, or `signInMethods.socialProviders`. */
+    /** Social providers to show on the create account screen. */
     providers: computed(
       () =>
         toValue(options.providers) ?? auth.options.signInMethods.socialProviders
     ),
     /** Where the user goes after signing in. */
     redirectTo,
+    formatDate,
     go,
     back,
     clearEmailError,
-    continueWithEmail,
-    sendCode,
-    resendCode,
-    verifyCode,
     signInWithPasskey,
-    signInWithProvider,
-    sendLink,
-    resendLink,
+    continueWithEmail,
+    signUpWithProvider,
+    verifyCode,
+    resendCode,
     createPasskey,
+    namePasskey,
+    finishSetup,
+    startRecovery,
+    sendRecoveryCode,
+    submitBackupCode,
+    noBackupCode,
+    redeemResetCode,
+    giveUp,
     finish
   });
 

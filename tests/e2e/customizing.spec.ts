@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { lastPasscode, newEmail, passcodeField } from "./helpers";
+import {
+  addPasskeyDevices,
+  finishSetup,
+  lastPasscode,
+  newEmail,
+  passcodeField
+} from "./helpers";
 
 test("the ui prop and slots change the look", async ({ page }) => {
   await page.goto("/examples");
@@ -14,7 +20,7 @@ test("the ui prop and slots change the look", async ({ page }) => {
   await expect(crumb.getByText("only email you about your orders")).toHaveCount(
     0
   );
-  await crumb.getByRole("button", { name: "Sign up" }).click();
+  await crumb.getByRole("button", { name: "Create an account" }).click();
   await expect(
     crumb.getByText("only email you about your orders")
   ).toBeVisible();
@@ -24,6 +30,11 @@ test("logo-only social buttons share one row and keep their names", async ({
   page
 }) => {
   await page.goto("/examples");
+  // Social providers create accounts; they aren't a way to sign in
+  await page
+    .locator(".tidepool")
+    .getByRole("button", { name: "Create an account" })
+    .click();
   const row = page.locator(".tidepool .ba-provider-row");
   const buttons = row.getByRole("button");
   await expect(buttons).toHaveCount(3);
@@ -54,18 +65,23 @@ test("the footer slot can switch screens", async ({ page }) => {
   await expect(harbor.getByText("Already registered?")).toBeVisible();
 });
 
-test("a layout built from the separate screens signs in", async ({ page }) => {
+test("a layout built from the separate screens creates an account", async ({
+  context,
+  page
+}) => {
+  const devices = await addPasskeyDevices(context, page);
   const email = newEmail("custom");
   await page.goto("/examples");
   await page.getByRole("tab", { name: "Your own layout" }).click();
   const card = page.locator(".custom-sign-in");
+  await card.getByRole("button", { name: "Create an account" }).click();
   await card.getByRole("textbox", { name: "Email", exact: true }).fill(email);
   await card.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(card.getByRole("heading", { level: 1 })).toHaveText(
-    "Enter your passcode"
+    "Check your email"
   );
   await passcodeField(page).fill(await lastPasscode(email));
-  await page.getByRole("button", { name: "Skip for now" }).click();
+  await finishSetup(page, devices, card);
 
   // redirect: false keeps the user here
   await expect(

@@ -1,116 +1,71 @@
 - # Authentication & Account Management Flow
 
-  This document describes the email-first authentication system that uses one-time passcodes for verification and optional passkeys for faster subsequent sign-ins. Sign-in and account creation are handled through separate forms.
+  Users sign in only with passkeys. Every account has two: a passkey on the user's device and a backup key (ideally a FIDO security key). Each account also has one backup code the user writes down. Email codes are used only to verify an email address, never to sign in.
 
   ## Sign-in Screen
 
-  - Email field
-  - Button: Continue with passkey
-  - Button: Continue with Google (or other connected providers)
-  - Link: Need an account? Sign up
+  **Title:** Sign in
+  **Body:** Use your passkey or your security key.
 
-  ## Account Creation Screen
+  - Button: Sign in with a passkey
+  - Link: Lost your passkeys?
+  - Link: New here? Create an account
 
-  - Email field
-  - Button: Create account
-  - Link: Already have an account? Sign in
+  There is no email field and no social button. Social sign-in can't be used to enter an existing account.
 
-  ## After Email Submission
+  ## Account Creation
 
-  The user enters their email and taps Continue.
-  The app emails a one-time passcode and displays the verification screen.
+  The account isn't usable until every step is done. If the user stops part way, they pick up where they left off the next time they verify their email. Unfinished sign-ups are removed after an hour.
 
-  ### Passcode Entry Screen
+  1. **Create your account.** Email field, Continue. Or Continue with Google, Microsoft, Apple or GitHub, which skips step 2.
+  2. **Check your email.** Enter the 6-digit code. Resend code, Use a different email. If the email already has an account, the email says so instead of containing a code.
+  3. **Create your passkey.** The device asks for face, fingerprint or screen lock.
+  4. **Name this passkey.** For example "MacBook".
+  5. **Add your backup key.** A security key such as a YubiKey, or another phone or computer.
+  6. **Name your backup key.** For example "YubiKey on keyring".
+  7. **Write down your backup code.** Shown once, with Copy, Download and Print. The user ticks "I have written down my backup code" and taps Finish. The server stores only a keyed hash.
 
-  **Title:** Enter your passcode
-  **Body:** We sent a passcode to your email.
-  **Shown email:** [user@example.com](mailto:user@example.com)
+  ## Lost Your Passkeys? (Account Recovery)
 
-  - Passcode field
-  - Button: Continue
-  - Button: Resend passcode
-  - Link: Back
+  1. **Recover your account.** Email field. The server emails a 6-digit code.
+  2. **Check your email.** Enter the code.
+  3. **Enter your backup code.** Or "I don't have my backup code", which goes to the failure options.
+  4. **Request received.** A team member reviews the request. This takes at least 7 days (developer configurable). The user can still sign in with a passkey they find in the meantime, which cancels the request.
+  5. A team member approves the request on the review page. The server removes the old passkeys and backup code and emails an **Account Security Reset code** with a button that opens the right screen.
+  6. **Enter your Account Security Reset code.** The user then creates and names a new passkey and backup key and writes down a new backup code, as in account creation.
 
-  **Error state (incorrect code):**
-  The passcode you entered is incorrect. Please try again or request a new one.
+  Existing accounts with no passkey use the same reset code: a team member chooses "Reset passkeys and send code" on the review page, and the emailed code alone lets the user set up new passkeys.
 
-  ## After Successful Passcode Verification
+  ### If Recovery Fails
 
-  If this is a new account or the user does not yet have a passkey, the app prompts them to set one up.
+  When the backup code is missing or wrong, or a team member denies the request, the user chooses:
 
-  ### Passkey Setup Screen
+  - Delete my account now
+  - Cancel my subscription (the account stays until the deletion date)
+  - Do nothing: the account is deleted automatically after a grace period (60 days by default, developer configurable). Signing in with a passkey before then keeps the account.
 
-  **Title:** Set up a passkey
-  **Body:** Use a passkey for faster, more secure sign-ins next time. Biometric data stays only on your device and is never sent to us.
+  ## Inactive Accounts
 
-  - Button: Create passkey
-  - Button: Skip for now
-
-  If the user skips, they are taken to the Account page.
-
-  ## Returning User With an Existing Passkey
-
-  **Title:** Choose how to sign in
-  **Body:** Select a method
-
-  - Button: Use passcode
-  - Button: Use passkey
-  - Link: Back
-
-  If the user has no passkey (or chooses passcode), the standard passcode entry flow is used.
+  Accounts with no sign-in for 2 years (developer configurable) are deleted, after a warning email 30 days before. Accounts with an active subscription are never deleted for inactivity unless the user asks.
 
   ## Account Page
 
-  The Account page is available after successful authentication. It displays the user's primary email address along with verification status, followed by the available actions.
+  Sensitive actions ask the user to confirm with a passkey if they haven't signed in within the last 10 minutes.
 
   ### Primary Email Address
 
-  **Primary email address**
-  This email address will be used to contact you if necessary.
+  **Change email address:** confirm with a passkey, enter the new email, then enter the 6-digit code sent to the new address.
 
-  **Verified**
-  This email address has been verified.
+  ### Passkeys
 
-  Available actions:
+  Add, rename and remove passkeys. The account always keeps at least two. Removing one of the last two asks the user to create a new one first; if they don't, nothing is removed.
 
-  - Change email address
-  - Add, remove, or rename passkeys
-  - Download a copy of your data (GDPR)
+  ### Backup Code
+
+  Shows when the backup code was created. "Create a new backup code" asks for a passkey, shows the new code once, and the old one stops working.
+
+  ### Your Data
+
+  - Download your data (GDPR)
   - Sign out
-  - Delete the account
-
-  ### Change Email Address
-
-  **Title:** Change email address
-  **Body:** Enter the new email address you want to use for this account. We’ll send a verification passcode to confirm it.
-
-  - New email field
-  - Button: Send verification code
-  - Link: Cancel
-
-  After the user submits the new email, a one-time passcode is sent to that address and the standard passcode entry screen is shown.
-
-  On success, the account email is updated.
-  On failure, the user sees the incorrect-passcode message and can retry or resend.
-
-  ### Download Your Data (GDPR)
-
-  **Title:** Download your data
-  **Body:** We’ll prepare a copy of the personal data associated with your account. The download will be available shortly.
-
-  - Button: Request download
-  - Link: Cancel
-
-  ### Delete Account
-
-  **Title:** Delete account
-  **Body:** This will permanently remove your account and all associated data. This cannot be undone.
-
-  - Button: Yes, delete account
-  - Link: Cancel
-
-  ## Additional Notes
-
-  - Signing out and signing back in without a passkey always triggers the email passcode flow.
-  - Passkeys are optional and can be managed at any time from the Account page.
-  - All verification steps use the same passcode entry interface for consistency.
+  - Delete account: now, or on a chosen date. While a deletion is scheduled, a banner shows the date and a "Keep my account" button.

@@ -2,19 +2,20 @@
 
 Ready-made sign-in and account pages for [Quasar](https://quasar.dev) apps, powered by [Better Auth](https://www.better-auth.com).
 
-Drop `<BetterAuthLogin />` on a page and your users can sign in with an emailed passcode, a passkey, a magic link, or Google, Microsoft, Apple and GitHub. Drop `<BetterAuthAccount />` on another page and they can change their email, manage passkeys, download their data, sign out, or delete their account.
+Drop `<BetterAuthLogin />` on a page and your users sign up with a verified email (or Google, Microsoft, Apple and GitHub), create a passkey and a backup key, and write down a backup code. After that they sign in with a passkey only. Lost both passkeys? A guided recovery with a team review gets them back in. Drop `<BetterAuthAccount />` on another page and they can change their email, manage passkeys, replace their backup code, download their data, sign out, or delete their account.
 
 Everything is also available from a Pinia store, so you can build your own screens when you want to.
 
-![Sign-in, passcode, passkey setup and account screens](https://raw.githubusercontent.com/codingfriend1/better-auth-quasar/main/docs/images/screens.png)
+![Sign-in, email code, passkey setup and account screens](https://raw.githubusercontent.com/codingfriend1/better-auth-quasar/main/docs/images/screens.png)
 
 ## Features
 
-- **Passwordless by default.** Users type their email and get a one-time passcode. New accounts are created the same way.
-- **Passkeys.** Face ID, Touch ID, Windows Hello and security keys. Offered right after the first sign-in.
-- **Magic links.** "Email me a sign-in link instead" for people who'd rather click than type.
-- **Social sign-in.** Google, Microsoft, Apple and GitHub with their logos, as full buttons or a compact row of logos, plus any other provider Better Auth supports.
-- **Account page.** Change email, add, rename and remove passkeys, download data, sign out, delete account.
+- **Passkey-only sign-in.** Face ID, Touch ID, Windows Hello and security keys. No passwords, and no emailed sign-in codes or links that can be phished.
+- **Two keys and a backup code.** Every account has a passkey, a backup key and a written-down backup code, stored only as a keyed hash on the server.
+- **Account recovery.** Email code, backup code, a team review of at least a week (configurable) and an emailed Account Security Reset code. If recovery fails, the user can delete the account, cancel their subscription, or let it be deleted after a grace period.
+- **Social sign-up.** Google, Microsoft, Apple and GitHub with their logos, as full buttons or a compact row of logos, plus any other provider Better Auth supports. They skip the email code when creating an account.
+- **Account page.** Change email (passkey plus a code sent to the new address), add, rename and replace passkeys, create a new backup code, download data, sign out, delete the account now or on a date.
+- **Review page.** `<RecoveryReviewQueue />` lets your team approve or deny recovery requests and reset older accounts that have no passkey.
 - **Pinia store.** `user`, `isAuthenticated`, `hasRole()` and one plain-named action for every step.
 - **Route guards.** Protect pages with `meta: { requiresAuth: true }` or `meta: { roles: ["admin"] }`.
 - **JWTs.** `getToken()` gives you a token for calling your own APIs.
