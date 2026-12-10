@@ -42,6 +42,11 @@ export const defaultMessages: Record<string, string> = {
     "That passkey isn't registered with this account. Please use a passcode instead.",
   PASSKEYS_NOT_SUPPORTED:
     "This browser doesn't support passkeys. Please use a passcode instead.",
+  PASSKEY_REQUIRED:
+    "Add a passkey before turning off email passcodes, so you can still sign in.",
+  LAST_PASSKEY:
+    "This is your only passkey, and email passcodes are turned off. Add another passkey first, or turn email passcodes back on.",
+  USER_NOT_FOUND: "No account was found for that email address.",
 
   // Session
   SESSION_NOT_FRESH:
@@ -106,6 +111,22 @@ export const defaultMessages: Record<string, string> = {
   "chooseMethod.passkey": "Use passkey",
   "chooseMethod.passcode": "Use passcode",
 
+  "passkeyOnly.title": "Sign in with your passkey",
+  "passkeyOnly.body":
+    "Email passcodes are turned off for this account, so it signs in with a passkey only.",
+  "passkeyOnly.lostPasskeys": "Lost your passkeys?",
+
+  "lostPasskeys.title": "Lost your passkeys?",
+  "lostPasskeys.body":
+    "Email our support team at {email} from your account's email address. Once we've confirmed it's you, we'll turn email passcodes back on so you can sign in and add a new passkey.",
+  "lostPasskeys.bodyNoEmail":
+    "Contact our support team from your account's email address. Once we've confirmed it's you, we'll turn email passcodes back on so you can sign in and add a new passkey.",
+  "lostPasskeys.emailSupport": "Email support",
+  "lostPasskeys.emailSubject": "I lost my passkeys",
+  "lostPasskeys.emailBody":
+    "Hello, I lost my passkeys and email passcodes are turned off for my account ({email}). Please help me get back in.",
+  "lostPasskeys.sendCode": "Support turned passcodes back on: send me one",
+
   "passcode.title": "Enter your passcode",
   "passcode.body": "We sent a passcode to your email.",
   "passcode.label": "Passcode",
@@ -154,6 +175,20 @@ export const defaultMessages: Record<string, string> = {
   "account.removePasskeyBody":
     "You won't be able to sign in with {name} anymore. You can still sign in with a passcode.",
   "account.removePasskeyConfirm": "Remove passkey",
+  "emailSignIn.heading": "Email passcodes",
+  "emailSignIn.label": "Allow one-time passcodes sent to your email",
+  "emailSignIn.bodyOn":
+    "You can sign in with a passcode (or link) sent to your email. Turning this off makes your account safer: someone who gets into your email can't use it to sign in. But if you lose your passkeys, you'll have to email our support team to get back in.",
+  "emailSignIn.bodyOff":
+    "You sign in with a passkey only. Someone who gets into your email can't use it to sign in. If you lose your passkeys, email our support team to get back in.",
+  "emailSignIn.offTitle": "Turn off email passcodes?",
+  "emailSignIn.offBody":
+    "You'll sign in with a passkey only. If you lose every passkey, you'll need to email our support team, and wait for them to confirm it's you, before you can get back in. Consider adding a second passkey, such as a security key, first.",
+  "emailSignIn.offConfirm": "Turn off",
+  "emailSignIn.turnedOff":
+    "Email passcodes are off. You'll sign in with a passkey.",
+  "emailSignIn.turnedOn": "Email passcodes are on.",
+
   "account.dataHeading": "Your data",
   "account.downloadData": "Download your data",
   "account.signOut": "Sign out",

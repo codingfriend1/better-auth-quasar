@@ -39,6 +39,8 @@ export interface Passkey {
 
 /** Remembers, on this device only, that a passkey was used here. Never sent anywhere. */
 const PASSKEY_HINT_KEY = "better-auth-quasar:passkey-on-this-device";
+/** Emails whose accounts turned off email passcodes, as seen on this device. */
+const PASSKEY_ONLY_KEY = "better-auth-quasar:passkey-only-emails";
 
 export const useBetterAuthStore = defineStore("better-auth", () => {
   const context = inject(betterAuthContextKey, null);
@@ -62,11 +64,23 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
 
   const isAuthenticated = computed(() => user.value !== null);
 
+  /**
+   * Emails that turned off email passcodes, remembered on this device after a
+   * sign-in. Lets the sign-in screen go straight to passkeys for them. Other devices
+   * don't know, so the server still refuses (and explains in the email).
+   */
+  const passkeyOnlyEmails = shallowRef<string[]>(readPasskeyOnly());
+
   function setSession(
     data: { user: unknown; session: unknown } | null | undefined
   ) {
     user.value = (data?.user as AuthUser | undefined) ?? null;
     session.value = (data?.session as AuthSession | undefined) ?? null;
+    if (user.value)
+      rememberPasskeyOnly(
+        user.value.email,
+        user.value.emailSignInEnabled === false
+      );
   }
 
   // ── Session ──────────────────────────────────────────────────────────────
@@ -339,6 +353,93 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
   // A computed, not state: it must never be serialized by SSR or overwritten on hydration
   const hasPasskeyOnThisDevice = computed(() => passkeyHint.value);
 
+  // ── Email passcodes on or off ────────────────────────────────────────────
+
+  function readPasskeyOnly(): string[] {
+    try {
+      const saved = isBrowser && window.localStorage.getItem(PASSKEY_ONLY_KEY);
+      const list: unknown = saved ? JSON.parse(saved) : [];
+      return Array.isArray(list) ? list.filter(e => typeof e === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function rememberPasskeyOnly(email: string, passkeyOnly: boolean) {
+    const address = email.toLowerCase();
+    const others = passkeyOnlyEmails.value.filter(e => e !== address);
+    const next = passkeyOnly ? [...others, address] : others;
+    if (
+      next.length === passkeyOnlyEmails.value.length &&
+      passkeyOnly === passkeyOnlyEmails.value.includes(address)
+    )
+      return;
+    passkeyOnlyEmails.value = next;
+    try {
+      if (next.length)
+        window.localStorage.setItem(PASSKEY_ONLY_KEY, JSON.stringify(next));
+      else window.localStorage.removeItem(PASSKEY_ONLY_KEY);
+    } catch {
+      // storage can be blocked, e.g. in private mode
+    }
+  }
+
+  /** True when this device knows the account turned off email passcodes. */
+  function isPasskeyOnly(email: string): boolean {
+    return passkeyOnlyEmails.value.includes(email.trim().toLowerCase());
+  }
+
+  /** The signed-in user's "Allow one-time passcodes sent to your email" setting. */
+  const emailSignInEnabled = computed(
+    () => user.value?.emailSignInEnabled !== false
+  );
+
+  /**
+   * Turns "Allow one-time passcodes sent to your email" on or off. Turning it off
+   * needs a passkey (`PASSKEY_REQUIRED` otherwise). Both need a recent sign-in
+   * (`SESSION_NOT_FRESH` otherwise).
+   */
+  async function setEmailSignIn(enabled: boolean): Promise<AuthResult> {
+    const result = await run(() =>
+      client.updateUser({ emailSignInEnabled: enabled } as never)
+    );
+    if (result.error) return { data: null, error: result.error };
+    await refresh();
+    return { data: undefined, error: null };
+  }
+
+  /**
+   * For your support team (the admin role): turns email passcodes back on for an
+   * account, so its owner can sign in with a code and add a new passkey.
+   * Uses the admin plugin's listUsers and updateUser.
+   */
+  async function enableEmailSignInFor(email: string): Promise<AuthResult> {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return failWith("INVALID_EMAIL");
+    const found = await run(
+      () =>
+        client.$fetch<{ users: { id: string }[] }>("/admin/list-users", {
+          method: "GET",
+          query: { filterField: "email", filterValue: cleaned, limit: 1 }
+        }) as Promise<{
+          data: { users: { id: string }[] } | null;
+          error: unknown;
+        }>
+    );
+    if (found.error) return { data: null, error: found.error };
+    const userId = found.data.users[0]?.id;
+    if (!userId) return failWith("USER_NOT_FOUND");
+    const result = await run(() =>
+      client.$fetch("/admin/update-user", {
+        method: "POST",
+        body: { userId, data: { emailSignInEnabled: true } }
+      })
+    );
+    return result.error
+      ? { data: null, error: result.error }
+      : { data: undefined, error: null };
+  }
+
   /** Signs in with a passkey. Pass `autoFill: true` to show passkeys in the email field's suggestions. */
   async function signInWithPasskey(
     settings: { autoFill?: boolean } = {}
@@ -478,6 +579,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     isLoading,
     isAuthenticated,
     hasPasskeyOnThisDevice,
+    emailSignInEnabled,
     passkeysSupported,
     canExportData,
     /** The resolved extension options. */
@@ -494,6 +596,7 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     hydrate,
     hasRole,
     checkEmail,
+    isPasskeyOnly,
     getToken,
     text,
 
@@ -511,11 +614,15 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     removePasskey,
 
     // Account
+    setEmailSignIn,
     sendEmailChangeCode,
     changeEmail,
     requestDataExport,
     signOut,
-    deleteAccount
+    deleteAccount,
+
+    // Support team
+    enableEmailSignInFor
   };
 });
 

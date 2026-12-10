@@ -13,6 +13,12 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { toNodeHandler } from "better-auth/node";
 import { admin, emailOTP, jwt, magicLink } from "better-auth/plugins";
 
+import {
+  emailSignInOff,
+  emailSignInOffEmail,
+  emailSignInSwitch
+} from "./email-sign-in-switch";
+
 const PORT = 8787;
 const APP_ORIGIN = process.env.APP_ORIGIN ?? "http://localhost:9000";
 
@@ -70,12 +76,27 @@ export const auth = betterAuth({
   plugins: [
     emailOTP({
       changeEmail: { enabled: true },
-      sendVerificationOTP: async ({ email, otp, type }) =>
-        printEmail(email, `Passcode (${type})`, otp)
+      sendVerificationOTP: async ({ email, otp, type }, ctx) => {
+        // Turned off on the account page: explain in the email, never on screen
+        if (type === "sign-in" && (await emailSignInOff(ctx, email)))
+          printEmail(
+            email,
+            emailSignInOffEmail.subject,
+            emailSignInOffEmail.text
+          );
+        else printEmail(email, `Passcode (${type})`, otp);
+      }
     }),
     magicLink({
-      sendMagicLink: async ({ email, url }) =>
-        printEmail(email, "Sign-in link", url)
+      sendMagicLink: async ({ email, url }, ctx) => {
+        if (await emailSignInOff(ctx, email))
+          printEmail(
+            email,
+            emailSignInOffEmail.subject,
+            emailSignInOffEmail.text
+          );
+        else printEmail(email, "Sign-in link", url);
+      }
     }),
     passkey({
       rpID: "localhost",
@@ -84,8 +105,11 @@ export const auth = betterAuth({
     }),
     // Issues JWTs for getToken()
     jwt(),
-    // Gives users a `role` field so hasRole() and `meta.roles` can be tried
-    admin()
+    // Gives users a `role` field so hasRole() and `meta.roles` can be tried,
+    // and lets support turn email passcodes back on (POST /admin/update-user)
+    admin(),
+    // "Allow one-time passcodes sent to your email" on the account page
+    emailSignInSwitch()
   ]
 });
 
@@ -101,9 +125,13 @@ createServer((req, res) => {
     res.writeHead(204).end();
     return;
   }
-  if (req.url === "/dev/make-admin" && req.method === "POST") {
-    // Playground helper: makes every user an admin, to try role-protected pages
-    for (const user of db.user!) user.role = "admin";
+  if (req.url?.startsWith("/dev/make-admin") && req.method === "POST") {
+    // Playground helper: makes every user (or just ?email=) an admin, to try role-protected pages
+    const email = new URL(req.url, "http://localhost").searchParams
+      .get("email")
+      ?.toLowerCase();
+    for (const user of db.user!)
+      if (!email || user.email === email) user.role = "admin";
     res.writeHead(200).end("ok");
     return;
   }

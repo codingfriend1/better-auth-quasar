@@ -13,10 +13,14 @@
           ><slot name="footer" :step="flow.step" :go="flow.go"
         /></template>
       </SignInScreen>
-      <!-- Returning user with a passkey on this device -->
+      <!-- Returning user with a passkey on this device, or with email passcodes off -->
       <ChooseMethodScreen
         v-else-if="flow.step === 'choose-method'"
         key="choose-method"
+      />
+      <LostPasskeysScreen
+        v-else-if="flow.step === 'lost-passkeys'"
+        key="lost-passkeys"
       />
       <PasscodeScreen v-else-if="flow.step === 'passcode'" key="passcode" />
       <LinkSentScreen v-else-if="flow.step === 'link-sent'" key="link-sent" />
@@ -33,6 +37,7 @@
 import type { UiOptions } from "../options";
 import ChooseMethodScreen from "./ChooseMethodScreen.vue";
 import LinkSentScreen from "./LinkSentScreen.vue";
+import LostPasskeysScreen from "./LostPasskeysScreen.vue";
 import PasscodeScreen from "./PasscodeScreen.vue";
 import PasskeySetupScreen from "./PasskeySetupScreen.vue";
 import SignInScreen from "./SignInScreen.vue";

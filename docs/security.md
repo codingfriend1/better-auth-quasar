@@ -8,6 +8,8 @@ Better Auth does the heavy lifting on the server: hashing, sessions, rate limits
 
 **Doesn't ask the server about passkeys before sign-in.** "Choose how to sign in" appears only when a passkey was used or created in this browser before. That note lives only in the browser's storage and is cleared when the last passkey is removed. Asking the server instead would let anyone check which emails have passkeys.
 
+**Optional passkey-only accounts.** Users can turn off "Allow one-time passcodes sent to your email". Then someone who gets into their email can't sign in with it: the server refuses codes and links (also ones sent before), and sends a note instead of a code, so the screen never shows the setting. Turning it off needs a passkey and a recent sign-in, and the last passkey can't be removed while it's off. Only your support team can turn it back on for someone who lost their passkeys.
+
 **Blocks redirects to other sites.** After sign-in, `?redirect=` only accepts paths inside your app. Links like `/sign-in?redirect=https://evil.example` or `?redirect=//evil.example` go to `routes.afterSignIn` instead.
 
 **Asks for a fresh sign-in before sensitive changes.** Deleting the account and changing the email need a recent sign-in (Better Auth's default is within the last day). Users with an older session are guided to sign in again, then brought back.
@@ -31,6 +33,7 @@ Better Auth does the heavy lifting on the server: hashing, sessions, rate limits
 - **CORS** that allows only your app's origin, with credentials.
 - **A strong `BETTER_AUTH_SECRET`**, at least 32 characters (`npx auth secret` makes one).
 - **Email deliverability**: passcodes and links are only as safe as the inbox. Use a reputable email service with SPF and DKIM set up.
+- **Checking support requests.** Before turning email passcodes back on for someone, confirm it's really the account's owner. That step is what grants access.
 - **Rate limits**: Better Auth has them on by default in production. Keep them on.
 - **Route guards are for user experience, not data protection.** Always check the session or token on your API before returning private data.
 

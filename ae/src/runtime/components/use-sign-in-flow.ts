@@ -24,6 +24,7 @@ export type SignInStep =
   | "sign-in"
   | "sign-up"
   | "choose-method"
+  | "lost-passkeys"
   | "passcode"
   | "link-sent"
   | "passkey-setup";
@@ -106,6 +107,11 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     email.value = checked.data;
     action.clear();
 
+    // This account turned off email passcodes: passkeys only, no choice to make
+    if (step.value === "sign-in" && auth.isPasskeyOnly(email.value)) {
+      go("choose-method");
+      return;
+    }
     if (
       step.value === "sign-in" &&
       offerPasskey.value &&
@@ -238,6 +244,8 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     notice: action.notice,
     /** True when this browser can use passkeys (false during SSR). */
     offerPasskey,
+    /** The typed email's account turned off email passcodes (as known on this device). */
+    passkeyOnly: computed(() => auth.isPasskeyOnly(email.value)),
     /** Social providers to show: the `providers` option, or `signInMethods.socialProviders`. */
     providers: computed(
       () =>
