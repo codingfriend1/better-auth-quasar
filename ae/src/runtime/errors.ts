@@ -35,7 +35,10 @@ const codesByServerMessage: Record<string, string> = {
 /** Codes from servers that mean the same as one of ours, e.g. Hono Kit's problem codes. */
 const codeAliases: Record<string, string> = {
   RATE_LIMITED: "TOO_MANY_REQUESTS",
-  UNAVAILABLE: "SERVER_ERROR"
+  UNAVAILABLE: "SERVER_ERROR",
+  // Better Auth's captcha() plugin
+  MISSING_RESPONSE: "CAPTCHA_FAILED",
+  VERIFICATION_FAILED: "CAPTCHA_FAILED"
 };
 
 /**
@@ -45,7 +48,8 @@ const codeAliases: Record<string, string> = {
 const browserCodes = new Set([
   "AUTH_CANCELLED",
   "REGISTRATION_CANCELLED",
-  "PASSKEYS_NOT_SUPPORTED"
+  "PASSKEYS_NOT_SUPPORTED",
+  "CAPTCHA_UNAVAILABLE"
 ]);
 
 /**

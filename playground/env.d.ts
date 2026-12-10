@@ -12,4 +12,7 @@
  *   readonly MY_OTHER_VAR: string;
  * }
  */
-interface ImportMetaEnv {}
+interface ImportMetaEnv {
+  /** Turns on the bot check in the playground, e.g. Cloudflare's test key 1x00000000000000000000AA. */
+  readonly PLAYGROUND_TURNSTILE_SITE_KEY?: string;
+}

@@ -240,11 +240,12 @@ Each section shows its own errors and confirmations, right where the user is loo
 
 The pieces the screens are made of, for screens of your own that match:
 
-| Component    | What it is                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `AuthView`   | A screen: title (`title`, `level`), description (`body`), `error` and `notice`, then your content. Slots: `header`, default, `footer` |
-| `AuthDialog` | A dialog with an `AuthView` and a Cancel link. Props: `v-model`, `title`, `body`, `error`                                             |
-| `AuthAlert`  | An error or confirmation box. Props: `error`, `notice`. Offers "Sign in again" when the session is too old                            |
+| Component     | What it is                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuthView`    | A screen: title (`title`, `level`), description (`body`), `error` and `notice`, then your content. Slots: `header`, default, `footer`                 |
+| `AuthDialog`  | A dialog with an `AuthView` and a Cancel link. Props: `v-model`, `title`, `body`, `error`                                                             |
+| `AuthAlert`   | An error or confirmation box. Props: `error`, `notice`. Offers "Sign in again" when the session is too old                                            |
+| `CaptchaSlot` | Where the bot check shows when it needs a click. The built-in screens have one; put it in your own sign-in form, near the button that sends the email |
 
 ```vue
 <template>

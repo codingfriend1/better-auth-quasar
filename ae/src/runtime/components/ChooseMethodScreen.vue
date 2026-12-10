@@ -17,6 +17,7 @@
         :loading="flow.busy === 'email'"
         @click="flow.sendCode"
       />
+      <CaptchaSlot />
     </div>
     <template #footer>
       <q-btn
@@ -33,6 +34,7 @@ import { QBtn } from "quasar";
 
 import { useBetterAuthStore } from "../store";
 import AuthView from "./AuthView.vue";
+import CaptchaSlot from "./CaptchaSlot.vue";
 import { useSignInFlowFromParent } from "./use-sign-in-flow";
 import { useUi } from "./use-ui";
 

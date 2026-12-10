@@ -22,6 +22,8 @@ export default defineBetterAuth({
 - [`messages`](#messages)
 - [`errorMessages`](#errormessages)
 - [`ui`](#ui)
+- [`captcha`](#captcha)
+- [`reauthenticate`](#reauthenticate)
 - [Full example](#full-example)
 
 ## `baseURL`
@@ -202,6 +204,60 @@ ui: {
 ```
 
 See [Customizing](customizing.md#the-ui-option) for pictures of each and more ways to change the look.
+
+## `captcha`
+
+A bot check before the requests that send email, for servers that use Better Auth's [`captcha()` plugin](https://www.better-auth.com/docs/plugins/captcha). Off unless `siteKey` (or `getToken`) is set.
+
+| Setting     | Type                                                         | Default                                                       | What it does                                                                   |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `provider`  | `"cloudflare-turnstile" \| "google-recaptcha" \| "hcaptcha"` |                                                               | The provider set on your server, by the same name                              |
+| `siteKey`   | `string`                                                     |                                                               | Your provider's public site key. Empty or unset turns the bot check off        |
+| `endpoints` | `string[]`                                                   | `["/email-otp/send-verification-otp", "/sign-in/magic-link"]` | Paths that need a token, like the server plugin's `endpoints`. `*` matches any |
+| `action`    | `string`                                                     |                                                               | Action name sent with the token, for servers that set `expectedAction`         |
+| `getToken`  | `() => Promise<string>`                                      |                                                               | Your own widget or another provider: return a fresh token each time            |
+
+```ts
+captcha: {
+  provider: "cloudflare-turnstile",
+  // Unset in development, so the check only runs where the server asks for it
+  siteKey: import.meta.env.TURNSTILE_SITE_KEY
+}
+```
+
+Each matching request gets a fresh, single-use token in the `x-captcha-response` header, which is where Better Auth reads it. The provider's script loads only when a protected request is about to be sent. The widget stays invisible unless the provider needs a click, and then shows inside the form (see [`CaptchaSlot`](building-blocks.md#layout-helpers)).
+
+When the check can't finish, the action returns `CAPTCHA_FAILED` (or `CAPTCHA_UNAVAILABLE` when the script couldn't load) and the request isn't sent. The server's own captcha errors become `CAPTCHA_FAILED` too.
+
+Copy `endpoints` from your server. See [Bot checks](server-setup.md#bot-checks-captcha) for the server side, CORS and Content Security Policy.
+
+## `reauthenticate`
+
+What happens when a change needs a recent sign-in ("sudo mode") and the server answers `SESSION_NOT_FRESH`. Better Auth asks for one before deleting an account, and your server can ask for one anywhere.
+
+- Type: `false | "passkey" | (() => Promise<boolean>)`
+- Default: `false`
+
+| Value       | What happens                                                                                                    |
+| ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `false`     | The action returns `SESSION_NOT_FRESH`, and the built-in screens offer "Sign in again"                          |
+| `"passkey"` | The user is asked for their passkey, and the change is tried once more                                          |
+| A function  | Show your own confirmation. Resolve `true` once the user has signed in again, and the change is tried once more |
+
+```ts
+import { Dialog } from "quasar";
+import ConfirmDialog from "components/ConfirmDialog.vue";
+
+reauthenticate: () =>
+  new Promise(resolve => {
+    // ConfirmDialog calls auth.signInWithPasskey() and closes with OK when it succeeds
+    Dialog.create({ component: ConfirmDialog })
+      .onOk(() => resolve(true))
+      .onCancel(() => resolve(false));
+  });
+```
+
+Changes made at the same time share one confirmation. It applies to every store action, the [admin store](store.md#admin-usebetterauthadmin), and calls made with [`auth.call()`](store.md#the-better-auth-client).
 
 ## Full example
 

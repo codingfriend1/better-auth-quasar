@@ -327,6 +327,35 @@ For example, the app at `https://app.example.com` and the server at `https://api
 
 The simplest setup is serving both from one domain, with the auth server mounted at `/api/auth`. Then you can leave `baseURL` out of the app settings entirely.
 
+## Bot checks (captcha)
+
+Better Auth's [`captcha()` plugin](https://www.better-auth.com/docs/plugins/captcha) refuses requests without a valid token. Protect the requests that send email, since those cost you money and can be used to flood someone's inbox:
+
+```ts
+import { captcha } from "better-auth/plugins/captcha";
+
+plugins: [
+  captcha({
+    provider: "cloudflare-turnstile",
+    secretKey: process.env.TURNSTILE_SECRET_KEY!,
+    endpoints: ["/email-otp/send-verification-otp", "/sign-in/magic-link"]
+  })
+];
+```
+
+Then set the [`captcha` option](options.md#captcha) in the app with the same provider and its public site key. The app's default `endpoints` match the list above; if you protect more, copy your list to the app.
+
+- **Different domains:** allow the `x-captcha-response` header in CORS (`Access-Control-Allow-Headers`), or the browser drops the request.
+- **Content Security Policy:** allow the provider's script and frame.
+
+  | Provider               | `script-src` and `frame-src`                                          |
+  | ---------------------- | --------------------------------------------------------------------- |
+  | `cloudflare-turnstile` | `https://challenges.cloudflare.com`                                   |
+  | `google-recaptcha`     | `https://www.google.com https://www.gstatic.com`                      |
+  | `hcaptcha`             | `https://hcaptcha.com https://*.hcaptcha.com` (also in `connect-src`) |
+
+- **Testing:** Cloudflare's test keys always pass: site key `1x00000000000000000000AA`, secret key `1x0000000000000000000000000000000AA`.
+
 ## Using another framework
 
 Better Auth runs on Hono, Fastify, Next.js, Nuxt, Elysia and more. The `auth.ts` file above stays the same. Only the few lines that mount it change. See [Better Auth integrations](https://www.better-auth.com/docs/integrations/hono).
@@ -335,13 +364,18 @@ Better Auth runs on Hono, Fastify, Next.js, Nuxt, Elysia and more. The `auth.ts`
 
 [Hono Kit](https://github.com/codingfriend1/hono-kit) and [Hono Startup](https://github.com/codingfriend1/hono-startup) send every error as [Problem Details](https://www.rfc-editor.org/rfc/rfc9457), including Better Auth's, with kebab-case codes like `invalid-otp`. The extension understands that shape with no setup. Codes are matched to the same messages as plain Better Auth, `rate-limited` counts as `TOO_MANY_REQUESTS`, and a 422 validation problem becomes `VALIDATION_ERROR`.
 
-Hono Startup mounts Better Auth at `/auth`, so set `basePath` to match:
+Hono Startup mounts Better Auth at `/api/auth`, the extension's default, and already has the email passcode switch. Its own codes (`admin-passkey-required`, `email-sign-in-disabled`, `last-passkey`) have messages too. In production it requires Cloudflare Turnstile on the requests that send email, with the same endpoints as the extension's default, and it asks for a passkey sign-in from the last 15 minutes before admin changes. So a Hono Startup app needs only:
 
 ```ts
 export default defineBetterAuth({
+  // Leave out baseURL when the app is served by the same Worker
   baseURL: "https://api.example.com",
-  basePath: "/auth",
-  // Optional: show the server's `detail` text instead of the extension's messages
+  captcha: {
+    provider: "cloudflare-turnstile",
+    siteKey: import.meta.env.TURNSTILE_SITE_KEY // unset in development
+  },
+  reauthenticate: "passkey",
+  // Hono Startup writes its error details for people
   errorMessages: "server"
 });
 ```

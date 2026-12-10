@@ -13,6 +13,8 @@ export default defineConfig((/* ctx */) => ({
   build: {
     filenameBasedRouting: true,
     vueRouterMode: "history",
+    // PLAYGROUND_TURNSTILE_SITE_KEY turns on the bot check (see server/index.ts)
+    env: { clientPrefix: "PLAYGROUND_" },
     typescript: {
       strict: true,
       vueShim: true

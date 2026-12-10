@@ -14,6 +14,10 @@ Better Auth does the heavy lifting on the server: hashing, sessions, rate limits
 
 **Asks for a fresh sign-in before sensitive changes.** Deleting the account and changing the email need a recent sign-in (Better Auth's default is within the last day). Users with an older session are guided to sign in again, then brought back.
 
+**Bot checks on email.** With the [`captcha` option](options.md#captcha), every request that sends a passcode or link carries a fresh, single-use token, so scripts can't use your sign-in form to send email. The provider's script loads only when needed.
+
+**Confirms it's the user before sensitive changes, without losing their work.** With the [`reauthenticate` option](options.md#reauthenticate), a change refused for an old sign-in asks for the passkey and goes ahead, instead of signing the user out.
+
 **Never shows raw server errors.** Messages are mapped from error codes to plain text, so internal details don't reach users. Unknown errors show a general message and log the details to the console in development only.
 
 **Stops double submits.** While an action runs, its buttons ignore further clicks and only that button shows a spinner.

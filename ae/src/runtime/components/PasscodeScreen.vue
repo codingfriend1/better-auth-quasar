@@ -57,6 +57,7 @@
         :disable="cooldown > 0"
         @click="resendCode"
       />
+      <CaptchaSlot />
     </form>
 
     <template v-if="$slots.footer || offerLink" #footer>
@@ -87,6 +88,7 @@ import {
 import type { AuthResult } from "../errors";
 import { useBetterAuthStore } from "../store";
 import AuthView from "./AuthView.vue";
+import CaptchaSlot from "./CaptchaSlot.vue";
 import { useAuthAction } from "./use-auth-action";
 import { useSignInFlowFromParent } from "./use-sign-in-flow";
 import { useUi } from "./use-ui";
