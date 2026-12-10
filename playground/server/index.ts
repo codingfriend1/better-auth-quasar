@@ -13,7 +13,7 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { toNodeHandler } from "better-auth/node";
 import { admin, emailOTP, jwt, magicLink } from "better-auth/plugins";
 
-const PORT = 3000;
+const PORT = 8787;
 const APP_ORIGIN = process.env.APP_ORIGIN ?? "http://localhost:9000";
 
 const db: Record<string, Record<string, unknown>[]> = {
@@ -40,7 +40,7 @@ export const auth = betterAuth({
   database: memoryAdapter(db),
   user: { deleteUser: { enabled: true } },
   // Add real client IDs and secrets (from each provider's developer console) to try social sign-in.
-  // Callback URL to register with each provider: http://localhost:3000/api/auth/callback/<provider>
+  // Callback URL to register with each provider: http://localhost:8787/api/auth/callback/<provider>
   socialProviders: {
     ...(process.env.GOOGLE_CLIENT_ID && {
       google: {

@@ -48,7 +48,7 @@ import { sendEmail } from "./send-email";
 const APP_URL = process.env.APP_URL ?? "http://localhost:9000";
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:8787",
   secret: process.env.BETTER_AUTH_SECRET, // generate one with: npx auth secret
   database: new Database("auth.db"),
   trustedOrigins: [APP_URL],
@@ -121,14 +121,14 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 // ...your own API routes
 
-app.listen(3000, () => console.log("Auth server on http://localhost:3000"));
+app.listen(8787, () => console.log("Auth server on http://localhost:8787"));
 ```
 
 Then point the app at it in `src/boot/better-auth.ts`:
 
 ```ts
 export default defineBetterAuth({
-  baseURL: "http://localhost:3000"
+  baseURL: "http://localhost:8787"
 });
 ```
 
