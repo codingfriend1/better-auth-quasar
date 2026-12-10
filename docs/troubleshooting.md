@@ -44,7 +44,11 @@ The provider is in `signInMethods.socialProviders` in the app, but not in `socia
 
 ## Changing email or deleting the account says to sign in again
 
-That's expected. Sensitive changes need a recent sign-in. Click "Sign in again", sign in, and you'll be brought back to the account page. You can change how recent with `session.freshAge` on the server.
+That's expected. Sensitive changes need a recent sign-in. Changing the email sends the user through the usual sign-in, then back to the account page, where the code goes out to the new address right away. Deleting the account shows "Sign in again" instead. You can change how recent with `session.freshAge` on the server.
+
+## Changing email says "Change email with OTP is disabled"
+
+The server's `emailOTP()` plugin needs `changeEmail: { enabled: true }`. See [Server setup](server-setup.md).
 
 ## "The store was used before the extension was set up"
 

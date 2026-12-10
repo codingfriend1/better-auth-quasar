@@ -4,6 +4,7 @@ import {
   lastPasscode,
   newEmail,
   passcodeField,
+  signInWithPasscode,
   signUpAndOpenAccount
 } from "./helpers";
 
@@ -24,6 +25,37 @@ test("change email address with a passcode sent to the new address", async ({
   await expect(page.getByRole("status")).toContainText(
     `changed to ${newAddress}`
   );
+  await expect(page.locator(".ba-account-email")).toHaveText(newAddress);
+});
+
+test("changing email after a while asks for a fresh sign-in first", async ({
+  page
+}) => {
+  const oldAddress = newEmail("stale");
+  await signUpAndOpenAccount(page, oldAddress);
+  await fetch(
+    `http://localhost:8787/dev/age-sessions?email=${encodeURIComponent(oldAddress)}`,
+    { method: "POST" }
+  );
+  const newAddress = newEmail("fresh");
+
+  await page.getByRole("button", { name: "Change email address" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("textbox", { name: "New email" })
+    .fill(newAddress);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Send verification code" })
+    .click();
+
+  // The usual sign-in, then straight back to the code for the new address
+  await expect(page).toHaveURL(/\/sign-in\?redirect=/);
+  await signInWithPasscode(page, oldAddress);
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(newAddress)).toBeVisible();
+  await passcodeField(page).fill(await lastPasscode(newAddress));
   await expect(page.locator(".ba-account-email")).toHaveText(newAddress);
 });
 

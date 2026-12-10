@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware, freshSessionMiddleware } from "better-auth/api";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { toNodeHandler } from "better-auth/node";
 import { admin, emailOTP, jwt, magicLink } from "better-auth/plugins";
@@ -40,6 +41,13 @@ function printEmail(to: string, subject: string, body: string) {
 }
 
 export const auth = betterAuth({
+  hooks: {
+    // Better Auth only checks for a signed-in session here; also ask for a recent sign-in
+    before: createAuthMiddleware(async ctx => {
+      if (ctx.path === "/email-otp/request-email-change")
+        await freshSessionMiddleware(ctx);
+    })
+  },
   baseURL: `http://localhost:${PORT}`,
   secret: "playground-secret-not-for-production-use-0123456789",
   trustedOrigins: [APP_ORIGIN],
@@ -132,6 +140,20 @@ createServer((req, res) => {
       ?.toLowerCase();
     for (const user of db.user!)
       if (!email || user.email === email) user.role = "admin";
+    res.writeHead(200).end("ok");
+    return;
+  }
+  if (req.url?.startsWith("/dev/age-sessions") && req.method === "POST") {
+    // Test helper: makes ?email='s sessions two days old, so sensitive changes ask for a fresh sign-in
+    const email = new URL(req.url, "http://localhost").searchParams
+      .get("email")
+      ?.toLowerCase();
+    const ids = new Set(
+      db.user!.filter(u => u.email === email).map(u => u.id as string)
+    );
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    for (const session of db.session!)
+      if (ids.has(session.userId as string)) session.createdAt = twoDaysAgo;
     res.writeHead(200).end("ok");
     return;
   }

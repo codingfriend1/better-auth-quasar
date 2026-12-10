@@ -88,7 +88,8 @@
 
 <script setup lang="ts">
 import { ClosePopup, QBtn, QInput } from "quasar";
-import { shallowRef, watch } from "vue";
+import { onMounted, shallowRef, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import { useBetterAuthStore } from "../store";
 import AccountSection from "./AccountSection.vue";
@@ -100,6 +101,8 @@ import { useUi } from "./use-ui";
 const vClosePopup = ClosePopup;
 const auth = useBetterAuthStore();
 const action = useAuthAction();
+const router = useRouter();
+const route = useRoute();
 const { inputProps, buttonProps } = useUi();
 
 const dialogOpen = shallowRef(false);
@@ -123,8 +126,64 @@ async function sendCode() {
   const result = await action.run("email", () =>
     auth.sendEmailChangeCode(newEmail.value)
   );
+  if (result?.error?.code === "SESSION_NOT_FRESH") {
+    // Sign in again the usual way, then come back here and send the code
+    rememberPendingChange(newEmail.value);
+    await auth.signOut();
+    await router.replace({
+      path: auth.options.routes.signIn,
+      query: { redirect: route.fullPath }
+    });
+    return;
+  }
   if (result && !result.error) step.value = "code";
 }
+
+// ── Picking up after "sign in again" ───────────────────────────────────────
+
+/** The new address typed before the fresh sign-in, kept in this tab only. */
+const PENDING_KEY = "better-auth-quasar:pending-email-change";
+/** Ignore it if the sign-in took longer than this. */
+const PENDING_MAX_AGE = 15 * 60 * 1000;
+
+function rememberPendingChange(email: string) {
+  try {
+    sessionStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify({ email, at: Date.now() })
+    );
+  } catch {
+    // storage can be blocked; the user just types the address again
+  }
+}
+
+function takePendingChange(): string | null {
+  try {
+    const saved = sessionStorage.getItem(PENDING_KEY);
+    sessionStorage.removeItem(PENDING_KEY);
+    const parsed = saved
+      ? (JSON.parse(saved) as { email?: unknown; at?: unknown })
+      : null;
+    if (
+      typeof parsed?.email === "string" &&
+      typeof parsed.at === "number" &&
+      Date.now() - parsed.at < PENDING_MAX_AGE
+    )
+      return parsed.email;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+onMounted(() => {
+  if (!auth.isAuthenticated) return;
+  const pending = takePendingChange();
+  if (!pending) return;
+  open();
+  newEmail.value = pending;
+  void sendCode();
+});
 
 async function confirm(code: string) {
   const result = await auth.changeEmail(newEmail.value, code);

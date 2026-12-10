@@ -15,17 +15,17 @@ This extension is the client side. Your users' accounts live on a [Better Auth](
 
 ## Which server plugins you need
 
-| Feature in the app                                   | Server setting                                  |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| Emailed passcodes (always on)                        | `emailOTP()` plugin                             |
-| Change email address                                 | `emailOTP({ changeEmail: { enabled: true } })`  |
-| Magic links                                          | `magicLink()` plugin                            |
-| Passkeys                                             | `passkey()` from `@better-auth/passkey`         |
-| Social sign-in                                       | `socialProviders: { google: {...} }`            |
-| Delete account                                       | `user: { deleteUser: { enabled: true } }`       |
-| `getToken()`                                         | `jwt()` plugin                                  |
-| `hasRole()` and `meta.roles`                         | `admin()` plugin, or your own `role` field      |
-| "Allow one-time passcodes sent to your email" switch | `emailSignInSwitch()` (see below) and `admin()` |
+| Feature in the app                                   | Server setting                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Emailed passcodes (always on)                        | `emailOTP()` plugin                                                                          |
+| Change email address                                 | `emailOTP({ changeEmail: { enabled: true } })`, plus a recent sign-in hook (see the example) |
+| Magic links                                          | `magicLink()` plugin                                                                         |
+| Passkeys                                             | `passkey()` from `@better-auth/passkey`                                                      |
+| Social sign-in                                       | `socialProviders: { google: {...} }`                                                         |
+| Delete account                                       | `user: { deleteUser: { enabled: true } }`                                                    |
+| `getToken()`                                         | `jwt()` plugin                                                                               |
+| `hasRole()` and `meta.roles`                         | `admin()` plugin, or your own `role` field                                                   |
+| "Allow one-time passcodes sent to your email" switch | `emailSignInSwitch()` (see below) and `admin()`                                              |
 
 ## The email passcode switch
 
@@ -80,6 +80,7 @@ Create `auth.ts`:
 ```ts
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware, freshSessionMiddleware } from "better-auth/api";
 import { admin, emailOTP, jwt, magicLink } from "better-auth/plugins";
 import Database from "better-sqlite3";
 
@@ -90,6 +91,14 @@ const APP_URL = process.env.APP_URL ?? "http://localhost:9000";
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:8787",
+  hooks: {
+    // Better Auth only checks for a signed-in session when an email change starts.
+    // Also ask for a recent sign-in, like deleting the account does.
+    before: createAuthMiddleware(async ctx => {
+      if (ctx.path === "/email-otp/request-email-change")
+        await freshSessionMiddleware(ctx);
+    })
+  },
   secret: process.env.BETTER_AUTH_SECRET, // generate one with: npx auth secret
   database: new Database("auth.db"),
   trustedOrigins: [APP_URL],
