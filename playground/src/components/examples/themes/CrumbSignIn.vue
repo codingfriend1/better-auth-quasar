@@ -141,7 +141,7 @@ const emit = defineEmits<{ "signed-in": [] }>();
 /*
  * The filled field rounds only its top corners, so the button below it rounds
  * only its bottom corners and sits flush against it: one joined shape.
- * Applies to the email and passcode screens; on sign-up the terms sit between them.
+ * Applies to the passcode screen; on the email screen the terms sit between them.
  */
 .crumb__form :deep(.ba-input + .ba-button.q-btn),
 .crumb__form :deep(.ba-passcode + .ba-button.q-btn) {

@@ -19,7 +19,7 @@ pnpm test          # unit tests, then the browser tests
 
 Then try it by hand in the playground (`pnpm run server` and `pnpm dev`):
 
-- [ ] Sign up with a passcode, create a passkey, sign out, sign in with the passkey
+- [ ] Create an account with a passcode, create a passkey, sign out, sign in with the passkey
 - [ ] "Email me a sign-in link instead" works, and an old link shows a clear error
 - [ ] Change email, download data, delete account
 - [ ] Dark mode (toggle it in the browser's dev tools or with `Dark.set(true)`)

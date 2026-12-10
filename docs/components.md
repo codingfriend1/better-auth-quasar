@@ -23,22 +23,24 @@ Sign in and account creation, from the email field to the end of passkey setup.
 ### The flow
 
 ```
-Sign in ──────────────┐            Create account
-  email               │              email
-  Continue ───────────┼──────────────── Create account
-  Continue with passkey                    │
-  Continue with Google…                    │
-                      ▼                    ▼
-        (email passcodes turned off for this account, as known on this device?)
-           yes: Sign in with your passkey ──► passkey ──► done
-                  └─ Lost your passkeys? ──► Email support (they turn passcodes back on)
+Sign in
+  email, Continue ─────────────────┐
+  Continue with passkey ──► done   │
+  Continue with Google… ──► done   │
+                                   ▼
         (passkey used on this device before?)
            yes: Choose how to sign in ──► passkey ──► done
-           no:  Enter your passcode ◄───────────────┘
+                     │ passcode
+                     ▼
+           no:  Enter your passcode
                   │       └─ Email me a sign-in link instead ─► Check your email
                   ▼
         (no passkey yet?) Set up a passkey ──► done
 ```
+
+There's no separate sign-up screen: a new email gets an account once its passcode is entered.
+
+For an account that turned email passcodes off, the screens are the same; the email it gets explains how to contact support instead of holding a code.
 
 When it's done, the user goes to the page they originally wanted (`?redirect=`), or to `routes.afterSignIn`.
 
@@ -46,12 +48,11 @@ Users who are already signed in and open the sign-in page are sent on straight a
 
 ### Props
 
-| Prop        | Type                     | Default                         | What it does                                                        |
-| ----------- | ------------------------ | ------------------------------- | ------------------------------------------------------------------- |
-| `view`      | `"sign-in" \| "sign-up"` | `"sign-in"`                     | The first screen to show                                            |
-| `redirect`  | `boolean`                | `true`                          | Go to the next page when done. Set to `false` to handle it yourself |
-| `providers` | `string[]`               | `signInMethods.socialProviders` | Social providers to show here, e.g. `['google', 'apple']`           |
-| `ui`        | `UiOptions`              | app's `ui`                      | How it looks. See [the `ui` option](customizing.md#the-ui-option)   |
+| Prop        | Type        | Default                         | What it does                                                        |
+| ----------- | ----------- | ------------------------------- | ------------------------------------------------------------------- |
+| `redirect`  | `boolean`   | `true`                          | Go to the next page when done. Set to `false` to handle it yourself |
+| `providers` | `string[]`  | `signInMethods.socialProviders` | Social providers to show here, e.g. `['google', 'apple']`           |
+| `ui`        | `UiOptions` | app's `ui`                      | How it looks. See [the `ui` option](customizing.md#the-ui-option)   |
 
 ### Events
 
@@ -61,19 +62,13 @@ Users who are already signed in and open the sign-in page are sent on straight a
 
 ### Slots
 
-| Slot     | Props          | Where                                                                          |
-| -------- | -------------- | ------------------------------------------------------------------------------ |
-| `header` |                | Above every screen, e.g. your logo. Stays in place as the screens change       |
-| `terms`  |                | On "Create your account", above the button, e.g. a terms notice                |
-| `footer` | `{ step, go }` | Replaces the "Need an account? Sign up" line. `go("sign-up")` switches screens |
+| Slot     | Props          | Where                                                                        |
+| -------- | -------------- | ---------------------------------------------------------------------------- |
+| `header` |                | Above every screen, e.g. your logo. Stays in place as the screens change     |
+| `terms`  |                | On the first screen, above the Continue button, e.g. a terms notice          |
+| `footer` | `{ step, go }` | A line below the first screen, e.g. a help link. `go(step)` switches screens |
 
 ### Examples
-
-**Open on account creation:**
-
-```vue
-<BetterAuthLogin view="sign-up" />
-```
 
 **Sign in inside a dialog, without leaving the page:**
 
@@ -129,20 +124,12 @@ const open = ref(false);
 />
 ```
 
-**Your own wording for switching between sign in and sign up:**
+**A line below the first screen:**
 
 ```vue
 <BetterAuthLogin>
-  <template #footer="{ step, go }">
-    <span>{{ step === "sign-in" ? "New patient?" : "Already registered?" }}</span>
-    <q-btn
-      flat
-      dense
-      no-caps
-      color="primary"
-      :label="step === 'sign-in' ? 'Create your account' : 'Sign in'"
-      @click="go(step === 'sign-in' ? 'sign-up' : 'sign-in')"
-    />
+  <template #footer>
+    <span>New patient? Enter your email and we'll set up your account.</span>
   </template>
 </BetterAuthLogin>
 ```

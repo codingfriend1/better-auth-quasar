@@ -1,6 +1,6 @@
 <template>
   <AuthView
-    :title="isSignUp ? auth.text('signUp.title') : auth.text('signIn.title')"
+    :title="auth.text('signIn.title')"
     :error="flow.error"
     :focus-title="false"
   >
@@ -17,21 +17,17 @@
         inputmode="email"
         autocapitalize="none"
         spellcheck="false"
-        :autocomplete="
-          !isSignUp && flow.offerPasskey ? 'username webauthn' : 'email'
-        "
+        :autocomplete="flow.offerPasskey ? 'username webauthn' : 'email'"
         :label="auth.text('common.email')"
         :disable="flow.busy !== null"
         autofocus
         @update:model-value="flow.clearEmailError"
       />
-      <slot v-if="isSignUp" name="terms" />
+      <slot name="terms" />
       <q-btn
         type="submit"
         v-bind="buttonProps('main')"
-        :label="
-          isSignUp ? auth.text('signUp.submit') : auth.text('signIn.continue')
-        "
+        :label="auth.text('signIn.continue')"
         :loading="flow.busy === 'email'"
       />
     </form>
@@ -39,7 +35,7 @@
     <template v-if="showPasskey || flow.providers.length > 0">
       <div class="ba-divider">{{ auth.text("common.or") }}</div>
       <div class="ba-actions">
-        <!-- New users have no passkey yet; they're offered one after signing up -->
+        <!-- New users have no passkey yet; they're offered one after their first sign-in -->
         <q-btn
           v-if="showPasskey"
           v-bind="buttonProps('secondary')"
@@ -65,21 +61,8 @@
       </div>
     </template>
 
-    <template #footer>
-      <slot name="footer">
-        <span>{{
-          isSignUp ? auth.text("signUp.toSignIn") : auth.text("signIn.toSignUp")
-        }}</span>
-        <q-btn
-          v-bind="buttonProps('link')"
-          :label="
-            isSignUp
-              ? auth.text('signUp.toSignInLink')
-              : auth.text('signIn.toSignUpLink')
-          "
-          @click="flow.go(isSignUp ? 'sign-in' : 'sign-up')"
-        />
-      </slot>
+    <template v-if="$slots.footer" #footer>
+      <slot name="footer" />
     </template>
   </AuthView>
 </template>
@@ -95,9 +78,9 @@ import { useSignInFlowFromParent } from "./use-sign-in-flow";
 import { useUi } from "./use-ui";
 
 defineSlots<{
-  /** Shown above the "Create account" button, e.g. a terms of service notice. */
+  /** Shown above the "Continue" button, e.g. a terms of service notice. */
   terms?: () => unknown;
-  /** Replaces the "Need an account? Sign up" line. */
+  /** A line below the screen, e.g. a help link. */
   footer?: () => unknown;
 }>();
 
@@ -105,8 +88,7 @@ const auth = useBetterAuthStore();
 const flow = useSignInFlowFromParent("SignInScreen");
 const { ui, inputProps, buttonProps } = useUi();
 
-const isSignUp = computed(() => flow.step === "sign-up");
-const showPasskey = computed(() => !isSignUp.value && flow.offerPasskey);
+const showPasskey = computed(() => flow.offerPasskey);
 const emailInput = useTemplateRef<QInput>("emailInput");
 
 async function submit() {

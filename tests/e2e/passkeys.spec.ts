@@ -16,8 +16,8 @@ test("create a passkey, sign in with it, rename it and remove it", async ({
   const email = newEmail("passkey");
 
   // New user: offered a passkey right after the first sign-in
-  await page.goto("/sign-up");
-  await signInWithPasscode(page, email, "Create account");
+  await page.goto("/sign-in");
+  await signInWithPasscode(page, email);
   await device.confirmNext(true);
   await page.getByRole("button", { name: "Create passkey" }).click();
   await expect(page).toHaveURL(/\/account$/);

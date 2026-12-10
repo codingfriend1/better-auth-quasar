@@ -114,7 +114,7 @@ Every word is in one place. Change any of it with the `messages` option, using t
 export default defineBetterAuth({
   messages: {
     "signIn.title": "Welcome back",
-    "signUp.title": "Join Acme",
+    "signIn.continue": "Next",
     "passkeySetup.body":
       "Next time, sign in with your fingerprint or face. It's faster and safer.",
     INVALID_OTP: "That code didn't work. Check your email and try again."
@@ -274,10 +274,10 @@ Slots add your own content without rebuilding anything:
     <img src="~assets/logo.svg" alt="Acme" width="40" height="40" class="q-mb-lg" />
   </template>
 
-  <!-- On "Create your account", above the button -->
+  <!-- On the first screen, above the Continue button -->
   <template #terms>
     <p class="text-caption text-grey-7 q-my-none">
-      By creating an account you agree to our <a href="/terms">terms</a>.
+      By continuing you agree to our <a href="/terms">terms</a>.
     </p>
   </template>
 </BetterAuthLogin>
@@ -320,17 +320,6 @@ For something completely your own, every action is also on the [store](store.md)
 | `signIn.continue`     | Continue                 |
 | `signIn.withPasskey`  | Continue with passkey    |
 | `signIn.withProvider` | Continue with {provider} |
-| `signIn.toSignUp`     | Need an account?         |
-| `signIn.toSignUpLink` | Sign up                  |
-
-**signUp**
-
-| Key                   | Default text             |
-| --------------------- | ------------------------ |
-| `signUp.title`        | Create your account      |
-| `signUp.submit`       | Create account           |
-| `signUp.toSignIn`     | Already have an account? |
-| `signUp.toSignInLink` | Sign in                  |
 
 **chooseMethod**
 
@@ -340,26 +329,6 @@ For something completely your own, every action is also on the [store](store.md)
 | `chooseMethod.body`     | Select a method       |
 | `chooseMethod.passkey`  | Use passkey           |
 | `chooseMethod.passcode` | Use passcode          |
-
-**passkeyOnly**
-
-| Key                        | Default text                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------ |
-| `passkeyOnly.title`        | Sign in with your passkey                                                            |
-| `passkeyOnly.body`         | Email passcodes are turned off for this account, so it signs in with a passkey only. |
-| `passkeyOnly.lostPasskeys` | Lost your passkeys?                                                                  |
-
-**lostPasskeys**
-
-| Key                         | Default text                                                                                                                                                                     |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lostPasskeys.title`        | Lost your passkeys?                                                                                                                                                              |
-| `lostPasskeys.body`         | Email our support team at {email} from your account's email address. Once we've confirmed it's you, we'll turn email passcodes back on so you can sign in and add a new passkey. |
-| `lostPasskeys.bodyNoEmail`  | Contact our support team from your account's email address. Once we've confirmed it's you, we'll turn email passcodes back on so you can sign in and add a new passkey.          |
-| `lostPasskeys.emailSupport` | Email support                                                                                                                                                                    |
-| `lostPasskeys.emailSubject` | I lost my passkeys                                                                                                                                                               |
-| `lostPasskeys.emailBody`    | Hello, I lost my passkeys and email passcodes are turned off for my account ({email}). Please help me get back in.                                                               |
-| `lostPasskeys.sendCode`     | Support turned passcodes back on: send me one                                                                                                                                    |
 
 **passcode**
 

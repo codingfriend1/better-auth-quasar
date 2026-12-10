@@ -10,11 +10,7 @@ test("the ui prop and slots change the look", async ({ page }) => {
   await expect(root).toHaveClass(/ba-root--shape-rounded/);
   await expect(root).toHaveClass(/ba-root--field-filled/);
 
-  // The terms slot shows only when creating an account
-  await expect(crumb.getByText("only email you about your orders")).toHaveCount(
-    0
-  );
-  await crumb.getByRole("button", { name: "Sign up" }).click();
+  // The terms slot sits above the Continue button
   await expect(
     crumb.getByText("only email you about your orders")
   ).toBeVisible();
@@ -43,15 +39,12 @@ test("logo-only social buttons share one row and keep their names", async ({
   ).toHaveCount(0);
 });
 
-test("the footer slot can switch screens", async ({ page }) => {
+test("the footer slot adds a line below the first screen", async ({ page }) => {
   await page.goto("/examples");
   await page.getByRole("button", { name: /Harbor Health/ }).click();
   const harbor = page.locator(".harbor");
-  await harbor.getByRole("button", { name: "Create your account" }).click();
-  await expect(harbor.getByRole("heading", { level: 1 })).toHaveText(
-    "Create your account"
-  );
-  await expect(harbor.getByText("Already registered?")).toBeVisible();
+  await expect(harbor.getByText("New patient?")).toBeVisible();
+  await expect(harbor.getByRole("button", { name: "Sign up" })).toHaveCount(0);
 });
 
 test("a layout built from the separate screens signs in", async ({ page }) => {

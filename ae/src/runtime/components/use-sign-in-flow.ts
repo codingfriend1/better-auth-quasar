@@ -22,16 +22,12 @@ import { usePasskeysAvailable } from "./use-passkeys-available";
 /** The screens of the sign-in flow, in the order a user usually meets them. */
 export type SignInStep =
   | "sign-in"
-  | "sign-up"
   | "choose-method"
-  | "lost-passkeys"
   | "passcode"
   | "link-sent"
   | "passkey-setup";
 
 export interface SignInFlowOptions {
-  /** The first screen. Default: "sign-in". */
-  view?: MaybeRefOrGetter<"sign-in" | "sign-up">;
   /**
    * Go to the next page when done (the page that asked for sign-in, or `routes.afterSignIn`).
    * Set to false to handle `onSignedIn` yourself, e.g. inside a dialog. Default: true.
@@ -65,31 +61,27 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
   const route = useRoute();
   const action = useAuthAction();
 
-  const firstView = () => toValue(options.view) ?? "sign-in";
   const shouldRedirect = () => toValue(options.redirect) ?? true;
 
   const step = shallowRef<SignInStep>(
     // A new user arriving from a magic link or social sign-in
     route.query.step === "passkey-setup" && auth.isAuthenticated
       ? "passkey-setup"
-      : firstView()
+      : "sign-in"
   );
   const email = shallowRef("");
-  /** Where "Use a different email" returns to. */
-  const lastEmailStep = shallowRef<"sign-in" | "sign-up">(firstView());
 
   const offerPasskey = usePasskeysAvailable();
   const redirectTo = computed(() => afterSignInPath(route, auth.options));
 
   function go(next: SignInStep) {
     action.clear();
-    if (next === "sign-in" || next === "sign-up") lastEmailStep.value = next;
     step.value = next;
   }
 
   /** Back to the screen where the email was typed. */
   function back() {
-    go(lastEmailStep.value);
+    go("sign-in");
   }
 
   function clearEmailError() {
@@ -107,11 +99,6 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     email.value = checked.data;
     action.clear();
 
-    // This account turned off email passcodes: passkeys only, no choice to make
-    if (step.value === "sign-in" && auth.isPasskeyOnly(email.value)) {
-      go("choose-method");
-      return;
-    }
     if (
       step.value === "sign-in" &&
       offerPasskey.value &&
@@ -205,7 +192,7 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
 
   onMounted(async () => {
     // Already signed in (e.g. opened the sign-in page from a bookmark): move on
-    if (step.value === "sign-in" || step.value === "sign-up") {
+    if (step.value === "sign-in") {
       await auth.ready();
       if (auth.isAuthenticated && shouldRedirect()) {
         void router.replace(redirectTo.value);
@@ -244,8 +231,6 @@ export function useSignInFlow(options: SignInFlowOptions = {}) {
     notice: action.notice,
     /** True when this browser can use passkeys (false during SSR). */
     offerPasskey,
-    /** The typed email's account turned off email passcodes (as known on this device). */
-    passkeyOnly: computed(() => auth.isPasskeyOnly(email.value)),
     /** Social providers to show: the `providers` option, or `signInMethods.socialProviders`. */
     providers: computed(
       () =>
