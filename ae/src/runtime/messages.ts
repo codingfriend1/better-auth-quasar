@@ -155,7 +155,7 @@ export const defaultMessages: Record<string, string> = {
   "emailSignIn.heading": "Email passcodes",
   "emailSignIn.label": "Allow one-time passcodes sent to your email",
   "emailSignIn.bodyOn":
-    "You can sign in with a passcode (or link) sent to your email. Turning this off makes your account safer: someone who gets into your email can't use it to sign in. But if you lose your passkeys, you'll have to email our support team to get back in.",
+    "You can sign in with a passcode (or link) sent to your email. Turning this off makes your account safer: someone who gets your email passcode can't use it to sign in. But if you lose your passkeys, you'll have to email our support team to get back in.",
   "emailSignIn.bodyOff":
     "You sign in with a passkey only. Someone who gets into your email can't use it to sign in. If you lose your passkeys, email our support team to get back in.",
   "emailSignIn.offTitle": "Turn off email passcodes?",

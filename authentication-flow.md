@@ -98,7 +98,7 @@
 
   **Allow one-time passcodes sent to your email** (switch, on by default)
 
-  On: You can sign in with a passcode (or link) sent to your email. Turning this off makes your account safer: someone who gets into your email can't use it to sign in. But if you lose your passkeys, you'll have to email our support team to get back in.
+  On: You can sign in with a passcode (or link) sent to your email. Turning this off makes your account safer: someone who gets your email passcode can't use it to sign in. But if you lose your passkeys, you'll have to email our support team to get back in.
 
   Turning it off asks for confirmation first (**Turn off email passcodes?**). It needs at least one passkey, and while it's off the last passkey can't be removed.
 
