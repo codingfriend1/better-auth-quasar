@@ -20,7 +20,7 @@ import {
   type AccountSecurityOptions
 } from "./account-security";
 
-const PORT = 3000;
+const PORT = 8787;
 const APP_ORIGIN = process.env.APP_ORIGIN ?? "http://localhost:9000";
 
 const db: Record<string, Record<string, unknown>[]> = {
@@ -59,7 +59,7 @@ export const auth = betterAuth({
   // Passkey checks right before sensitive changes count as fresh for 10 minutes
   session: { freshAge: 10 * 60 },
   // Add real client IDs and secrets (from each provider's developer console) to try social sign-in.
-  // Callback URL to register with each provider: http://localhost:3000/api/auth/callback/<provider>
+  // Callback URL to register with each provider: http://localhost:8787/api/auth/callback/<provider>
   socialProviders: {
     ...(process.env.GOOGLE_CLIENT_ID && {
       google: {

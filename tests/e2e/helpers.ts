@@ -5,7 +5,7 @@ import {
   type Page
 } from "@playwright/test";
 
-const SERVER = "http://localhost:3000";
+const SERVER = "http://localhost:8787";
 
 /** A fresh address for each test, since the server's data is shared. */
 export function newEmail(name: string) {

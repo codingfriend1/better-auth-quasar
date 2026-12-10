@@ -26,7 +26,7 @@ quasar ext add better-auth-quasar
 
 Works with Quasar CLI with Vite (`@quasar/app-vite` 2 or 3). The extension:
 
-- creates `src/boot/better-auth.ts` for your settings (`.js` in a JavaScript app), pointing at `http://localhost:3000` until you change it,
+- creates `src/boot/better-auth.ts` for your settings (`.js` in a JavaScript app), pointing at `http://localhost:8787` until you change it,
 - loads that file automatically (you don't need to add it to `quasar.config`),
 - adds Pinia and `src/stores/index.ts` (or `.js`) if your app doesn't have them yet,
 - makes `<BetterAuthLogin>` and `<BetterAuthAccount>` available in every page.
@@ -40,7 +40,7 @@ import { defineBetterAuth } from "quasar-app-extension-better-auth-quasar";
 
 export default defineBetterAuth({
   // Where your Better Auth server runs
-  baseURL: "http://localhost:3000",
+  baseURL: "http://localhost:8787",
 
   routes: {
     signIn: "/sign-in",
@@ -63,7 +63,7 @@ export default defineBetterAuth({
 export default defineConfig(() => ({
   build: {
     env: {
-      AUTH_URL: process.env.AUTH_URL ?? "http://localhost:3000"
+      AUTH_URL: process.env.AUTH_URL ?? "http://localhost:8787"
     }
   }
 }));

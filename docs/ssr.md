@@ -38,7 +38,7 @@ Each request gets its own store and client, so one visitor's session can never l
 
   ```ts
   baseURL: import.meta.env.SSR
-    ? "http://auth-internal:3000"
+    ? "http://auth-internal:8787"
     : "https://auth.example.com";
   ```
 

@@ -69,7 +69,7 @@ GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... pnpm run server
 To try role-protected pages and the recovery review page, make every current user an admin (or one user with `?email=`):
 
 ```bash
-curl -X POST http://localhost:3000/dev/make-admin
+curl -X POST http://localhost:8787/dev/make-admin
 ```
 
 Recovery requests can be reviewed after 7 days. To try the review page right away, start the server with `REVIEW_DELAY_DAYS=0`, or call `POST /dev/reviewable` to make every open request reviewable now.
