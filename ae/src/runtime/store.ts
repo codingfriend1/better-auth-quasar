@@ -8,6 +8,7 @@ import {
   type InjectionKey
 } from "vue";
 
+import { createCaptcha } from "./captcha";
 import { createClient, type BetterAuthClient } from "./client";
 import { defaultMessages } from "./messages";
 import { toAuthError, type AuthError, type AuthResult } from "./errors";
@@ -51,7 +52,8 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
 
   const { options } = context;
   const isBrowser = typeof window !== "undefined";
-  const client = createClient(options, context.requestHeaders);
+  const captcha = createCaptcha(options.captcha);
+  const client = createClient(options, context.requestHeaders, captcha);
 
   // ── State ────────────────────────────────────────────────────────────────
 
@@ -170,8 +172,8 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
 
   type ClientResponse<T> = { data: T | null; error: unknown };
 
-  /** Runs a Better Auth call and always returns a friendly result, never throws. */
-  async function run<T>(
+  /** Runs a Better Auth call once and returns a friendly result, never throws. */
+  async function attempt<T>(
     call: () => Promise<ClientResponse<T>>
   ): Promise<AuthResult<T>> {
     try {
@@ -181,6 +183,20 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     } catch (exception) {
       return fail(exception);
     }
+  }
+
+  /**
+   * Runs a Better Auth call and always returns a friendly result, never throws.
+   * When the server wants a recent sign-in, confirms it's the user (the `reauthenticate`
+   * option) and tries once more.
+   */
+  async function run<T>(
+    call: () => Promise<ClientResponse<T>>
+  ): Promise<AuthResult<T>> {
+    const result = await attempt(call);
+    if (result.error?.code !== "SESSION_NOT_FRESH") return result;
+    if (!options.reauthenticate || !(await reauthenticate())) return result;
+    return attempt(call);
   }
 
   function fail(raw: unknown): { data: null; error: AuthError } {
@@ -222,6 +238,59 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     return template.replace(/\{(\w+)\}/g, (match, name: string) =>
       String(values[name] ?? match)
     );
+  }
+
+  // ── Recent sign-in ("sudo mode") ─────────────────────────────────────────
+
+  let confirming: Promise<boolean> | null = null;
+
+  /**
+   * Asks the user to prove it's them again, for changes that need a recent sign-in.
+   * Uses the `reauthenticate` option: your own confirmation, or a passkey prompt.
+   * Resolves true once they have. Calls at the same time share one prompt.
+   */
+  function reauthenticate(): Promise<boolean> {
+    confirming ??= (async () => {
+      try {
+        const confirm = options.reauthenticate;
+        if (typeof confirm === "function") {
+          const confirmed = await confirm();
+          if (confirmed) await refresh();
+          return confirmed;
+        }
+        const result = await signInWithPasskey();
+        return !result.error;
+      } catch {
+        return false;
+      } finally {
+        confirming = null;
+      }
+    })();
+    return confirming;
+  }
+
+  /**
+   * Runs any call on the Better Auth client with the store's handling: a `{ data, error }`
+   * result with a friendly message, and the `reauthenticate` retry.
+   *
+   * ```ts
+   * const { data, error } = await auth.call(c => c.listSessions());
+   * ```
+   */
+  function call<T>(
+    request: (client: BetterAuthClient) => Promise<ClientResponse<T>>
+  ): Promise<AuthResult<T>> {
+    return run(() => request(client));
+  }
+
+  // ── Bot check ────────────────────────────────────────────────────────────
+
+  /**
+   * Shows the bot check's widget inside an element, for when it needs a click.
+   * The built-in screens do this for you. Returns a function that detaches it.
+   */
+  function attachCaptcha(el: HTMLElement): () => void {
+    return captcha.attach(el);
   }
 
   // ── Passcode (emailed one-time code) ─────────────────────────────────────
@@ -534,6 +603,8 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     emailSignInEnabled,
     passkeysSupported,
     canExportData,
+    /** True when a bot check runs before emails are sent (the `captcha` option). */
+    captchaEnabled: captcha.enabled,
     /** The resolved extension options. */
     options: markRaw(options),
     /**
@@ -550,6 +621,9 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
     checkEmail,
     getToken,
     text,
+    call,
+    reauthenticate,
+    attachCaptcha,
 
     // Sign in
     sendSignInCode,

@@ -1,3 +1,4 @@
+import { resolveCaptcha, type CaptchaOptions } from "./captcha";
 import type { ErrorMessageSource } from "./errors";
 
 /**
@@ -84,6 +85,26 @@ export interface BetterAuthQuasarOptions {
    * Messages you set in `messages` always win. Default: "client".
    */
   errorMessages?: ErrorMessageSource;
+
+  /**
+   * A bot check (captcha) on the requests that send email, for servers that use Better
+   * Auth's `captcha()` plugin. Off unless `siteKey` (or `getToken`) is set.
+   *
+   * ```ts
+   * captcha: { provider: "cloudflare-turnstile", siteKey: "0x4AAA..." }
+   * ```
+   */
+  captcha?: CaptchaOptions;
+
+  /**
+   * What to do when a change needs a recent sign-in and the server answers
+   * `SESSION_NOT_FRESH` ("sudo mode").
+   * - false: return the error, and the screens offer "Sign in again". The default.
+   * - "passkey": ask for the user's passkey, then retry the change once.
+   * - A function: show your own confirmation and resolve true once the user has signed in
+   *   again (for example with `signInWithPasskey()`), and the change is retried once.
+   */
+  reauthenticate?: false | "passkey" | (() => Promise<boolean>);
 }
 
 /** Visual settings that map to Quasar's own component styles. */
@@ -177,7 +198,9 @@ export function resolveOptions(options: BetterAuthQuasarOptions) {
     getRoles: options.getRoles ?? readRoleField,
     onDataExportRequest: options.onDataExportRequest,
     messages: options.messages ?? {},
-    errorMessages: options.errorMessages ?? "client"
+    errorMessages: options.errorMessages ?? "client",
+    captcha: resolveCaptcha(options.captcha),
+    reauthenticate: options.reauthenticate ?? false
   };
 }
 

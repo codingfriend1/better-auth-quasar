@@ -47,6 +47,15 @@ export const defaultMessages: Record<string, string> = {
   LAST_PASSKEY:
     "This is your only passkey, and email passcodes are turned off. Add another passkey first, or turn email passcodes back on.",
   USER_NOT_FOUND: "No account was found for that email address.",
+  EMAIL_SIGN_IN_DISABLED:
+    "Email passcodes are turned off for this account. Please sign in with your passkey.",
+  ADMIN_PASSKEY_REQUIRED:
+    "This needs a passkey sign-in. Please sign in with your passkey to continue.",
+
+  // Bot check (captcha)
+  CAPTCHA_FAILED: "We couldn't confirm you're a person. Please try again.",
+  CAPTCHA_UNAVAILABLE:
+    "The security check couldn't load. Please check your connection, turn off any content blockers for this site, and try again.",
 
   // Session
   SESSION_NOT_FRESH:

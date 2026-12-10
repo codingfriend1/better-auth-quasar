@@ -12,6 +12,7 @@ import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { toNodeHandler } from "better-auth/node";
 import { admin, emailOTP, jwt, magicLink } from "better-auth/plugins";
+import { captcha } from "better-auth/plugins/captcha";
 
 import {
   emailSignInOff,
@@ -109,7 +110,22 @@ export const auth = betterAuth({
     // and lets support turn email passcodes back on (POST /admin/update-user)
     admin(),
     // "Allow one-time passcodes sent to your email" on the account page
-    emailSignInSwitch()
+    emailSignInSwitch(),
+    // A bot check before sign-in emails. Try it with Cloudflare's test keys:
+    // TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA here, and
+    // PLAYGROUND_TURNSTILE_SITE_KEY=1x00000000000000000000AA for `pnpm dev`
+    ...(process.env.TURNSTILE_SECRET_KEY
+      ? [
+          captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: process.env.TURNSTILE_SECRET_KEY,
+            endpoints: [
+              "/email-otp/send-verification-otp",
+              "/sign-in/magic-link"
+            ]
+          })
+        ]
+      : [])
   ]
 });
 
@@ -119,7 +135,11 @@ createServer((req, res) => {
   // Allow the playground app (another port) to call this server with cookies
   res.setHeader("Access-Control-Allow-Origin", APP_ORIGIN);
   res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  // x-captcha-response carries the bot check token
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, x-captcha-response"
+  );
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") {
     res.writeHead(204).end();

@@ -30,6 +30,7 @@
         :label="auth.text('signIn.continue')"
         :loading="flow.busy === 'email'"
       />
+      <CaptchaSlot />
     </form>
 
     <template v-if="showPasskey || flow.providers.length > 0">
@@ -73,6 +74,7 @@ import { computed, useTemplateRef } from "vue";
 
 import { useBetterAuthStore } from "../store";
 import AuthView from "./AuthView.vue";
+import CaptchaSlot from "./CaptchaSlot.vue";
 import ProviderButton from "./ProviderButton.vue";
 import { useSignInFlowFromParent } from "./use-sign-in-flow";
 import { useUi } from "./use-ui";

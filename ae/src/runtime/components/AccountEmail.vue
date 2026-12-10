@@ -66,6 +66,7 @@
         :label="auth.text('changeEmail.submit')"
         :loading="action.busy.value === 'email'"
       />
+      <CaptchaSlot />
     </form>
     <PasscodeScreen
       v-else
@@ -93,6 +94,7 @@ import { shallowRef, watch } from "vue";
 import { useBetterAuthStore } from "../store";
 import AccountSection from "./AccountSection.vue";
 import AuthDialog from "./AuthDialog.vue";
+import CaptchaSlot from "./CaptchaSlot.vue";
 import PasscodeScreen from "./PasscodeScreen.vue";
 import { useAuthAction } from "./use-auth-action";
 import { useUi } from "./use-ui";

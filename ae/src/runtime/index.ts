@@ -9,6 +9,13 @@ export {
   type AuthSession,
   type Passkey
 } from "./store";
+export {
+  useBetterAuthAdmin,
+  type AdminUser,
+  type ListUsersQuery,
+  type UserList
+} from "./admin";
+export type { CaptchaOptions, CaptchaProvider } from "./captcha";
 export { defaultMessages } from "./messages";
 export type { AuthError, AuthResult, ErrorMessageSource } from "./errors";
 export type { AuthUser, BetterAuthQuasarOptions, UiOptions } from "./options";
@@ -43,3 +50,4 @@ export { default as AccountActions } from "./components/AccountActions.vue";
 export { default as AuthView } from "./components/AuthView.vue";
 export { default as AuthDialog } from "./components/AuthDialog.vue";
 export { default as AuthAlert } from "./components/AuthAlert.vue";
+export { default as CaptchaSlot } from "./components/CaptchaSlot.vue";

@@ -17,6 +17,7 @@ const auth = useBetterAuthStore();
 - [Roles](#roles)
 - [Text](#text)
 - [The Better Auth client](#the-better-auth-client)
+- [Admin: `useBetterAuthAdmin()`](#admin-usebetterauthadmin)
 - [Examples](#examples)
 
 ## State
@@ -31,6 +32,7 @@ const auth = useBetterAuthStore();
 | `emailSignInEnabled`     | `boolean`             | The signed-in user allows one-time passcodes sent to their email (`user.emailSignInEnabled !== false`)       |
 | `passkeysSupported`      | `boolean`             | This browser can use passkeys                                                                                |
 | `canExportData`          | `boolean`             | The app set `onDataExportRequest`                                                                            |
+| `captchaEnabled`         | `boolean`             | A bot check runs before emails are sent (the [`captcha`](options.md#captcha) option)                         |
 | `options`                | object                | Your settings, with defaults filled in                                                                       |
 
 The store stays up to date by itself: after signing in or out, when the window regains focus, and when the user signs in or out in another tab.
@@ -176,11 +178,12 @@ if (error?.code === "SESSION_NOT_FRESH") {
 
 ## Session
 
-| Action       | What it does                                                       |
-| ------------ | ------------------------------------------------------------------ |
-| `ready()`    | Resolves once the first session check is done. Safe to call often  |
-| `refresh()`  | Fetches the session from the server again                          |
-| `getToken()` | A JWT for your APIs, or `null` when signed out. See [JWTs](jwt.md) |
+| Action             | What it does                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready()`          | Resolves once the first session check is done. Safe to call often                                                                                  |
+| `refresh()`        | Fetches the session from the server again                                                                                                          |
+| `getToken()`       | A JWT for your APIs, or `null` when signed out. See [JWTs](jwt.md)                                                                                 |
+| `reauthenticate()` | Asks the user to prove it's them again (the [`reauthenticate`](options.md#reauthenticate) option, or their passkey). Resolves `true` when they did |
 
 ```ts
 await auth.ready();
@@ -215,7 +218,15 @@ auth.text("signIn.withProvider", { provider: "Google" }); // "Continue with Goog
 
 ## The Better Auth client
 
-For anything the store doesn't cover, use Better Auth's client directly. It's already configured with your `baseURL` and plugins.
+For anything the store doesn't cover, use Better Auth's client. `auth.call()` runs any client call with the store's handling: a `{ data, error }` result with a friendly message, the bot check, and the [`reauthenticate`](options.md#reauthenticate) retry.
+
+```ts
+const { data: sessions, error } = await auth.call(client =>
+  client.listSessions()
+);
+```
+
+Or use the client directly. It's already configured with your `baseURL`, plugins and bot check.
 
 ```ts
 import { useBetterAuthClient } from "quasar-app-extension-better-auth-quasar";
@@ -223,6 +234,36 @@ import { useBetterAuthClient } from "quasar-app-extension-better-auth-quasar";
 const client = useBetterAuthClient();
 const { data: sessions } = await client.listSessions();
 ```
+
+## Admin: `useBetterAuthAdmin()`
+
+A second store for your support team, for servers with Better Auth's [`admin()` plugin](https://www.better-auth.com/docs/plugins/admin). Only apps that use it include it. Every action returns `{ data, error }` and follows the [`reauthenticate`](options.md#reauthenticate) option, so a server that asks for a recent sign-in before admin changes needs no extra code.
+
+```ts
+import { useBetterAuthAdmin } from "quasar-app-extension-better-auth-quasar";
+
+const admin = useBetterAuthAdmin();
+const { data, error } = await admin.listUsers({
+  searchValue: "jane",
+  limit: 20
+});
+```
+
+| Action                                     | What it does                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `listUsers(query?)`                        | `{ users, total }`, with `searchValue`, `filterField`, `sortBy`, `limit`, `offset`… |
+| `getUser(userId)`                          | One user                                                                            |
+| `updateUser(userId, data)`                 | Changes any fields, including ones your server adds                                 |
+| `setRole(userId, role)`                    | Sets a role, or a list of roles                                                     |
+| `banUser(userId, { reason?, expiresIn? })` | Bans and signs them out everywhere. `expiresIn` is in seconds                       |
+| `unbanUser(userId)`                        | Lifts a ban                                                                         |
+| `listUserSessions(userId)`                 | Their active sessions                                                               |
+| `revokeUserSession(sessionToken)`          | Signs them out of one session                                                       |
+| `revokeUserSessions(userId)`               | Signs them out everywhere                                                           |
+| `removeUser(userId)`                       | Deletes the account                                                                 |
+| `hasPermission(permissions)`               | Whether the signed-in admin may do something, e.g. `{ user: ["ban"] }`              |
+| `setEmailSignIn(userId, enabled)`          | Turns email passcodes on or off for someone                                         |
+| `enableEmailSignInFor(email)`              | Finds someone by email and turns email passcodes back on                            |
 
 ## Examples
 

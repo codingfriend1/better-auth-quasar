@@ -23,8 +23,10 @@
     "oxfmt": "^0.x",
     "oxlint": "^1.x",
     "oxlint-tsgolint": "^7.0.2001",
+    "pinia": "^4.1.0",
     "typescript": "^6.0.0",
     "vitest": "^5.1.2",
+    "vue": "catalog:",
     "vue-tsc": "^3.3.3"
   },
   "engines": {
