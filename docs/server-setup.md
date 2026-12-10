@@ -65,7 +65,7 @@ import {
   emailSignInSwitch());
 ```
 
-Set [`supportEmail`](options.md#supportemail) in the app so users know where to write.
+Write the "turned off" email so it tells people how to reach your support team. The sign-in screens stay the same either way, so they never reveal the setting.
 
 ## Complete example (Express)
 
@@ -275,7 +275,7 @@ export default defineBetterAuth({
 });
 ```
 
-The buttons appear on both the sign-in and create-account screens, in the order you list them. Google, Microsoft, Apple, GitHub and Facebook show their logos. Any other provider Better Auth supports shows by name, for example `"discord"` becomes "Continue with Discord".
+The buttons appear on the sign-in screen, in the order you list them. Google, Microsoft, Apple, GitHub and Facebook show their logos. Any other provider Better Auth supports shows by name, for example `"discord"` becomes "Continue with Discord".
 
 Each provider's setup steps are in the [Better Auth docs](https://www.better-auth.com/docs/authentication/google).
 

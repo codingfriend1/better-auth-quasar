@@ -30,9 +30,9 @@ test("turn off email passcodes, then support turns them back on", async ({
   const device = await addPasskeyDevice(context, page);
   const email = newEmail("passkeyonly");
 
-  // Sign up with a passkey
-  await page.goto("/sign-up");
-  await signInWithPasscode(page, email, "Create account");
+  // Create an account with a passkey
+  await page.goto("/sign-in");
+  await signInWithPasscode(page, email);
   await device.confirmNext(true);
   await page.getByRole("button", { name: "Create passkey" }).click();
   await expect(page).toHaveURL(/\/account$/);
@@ -55,31 +55,25 @@ test("turn off email passcodes, then support turns them back on", async ({
   );
   await page.keyboard.press("Escape");
 
-  // Signing in on this device: passkey, or "Lost your passkeys?". No passcode option.
+  // Signing in looks the same as for any account: nothing on screen shows the setting
   await page.getByRole("button", { name: "Sign out" }).click();
   await emailField(page).fill(email);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(heading(page)).toHaveText("Sign in with your passkey");
-  await expect(page.getByRole("button", { name: "Use passcode" })).toHaveCount(
-    0
-  );
-  await page.getByRole("button", { name: "Lost your passkeys?" }).click();
-  await expect(heading(page)).toHaveText("Lost your passkeys?");
-  await expect(page.getByText("support@example.com")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Email support" })
-  ).toHaveAttribute("href", /^mailto:support@example\.com\?subject=/);
+  await expect(heading(page)).toHaveText("Choose how to sign in");
+  await page.getByRole("button", { name: "Use passcode" }).click();
+  await expect(heading(page)).toHaveText("Enter your passcode");
+  // The email explains how to reach support instead of holding a code
+  await expect
+    .poll(async () => (await lastEmail(email)).subject)
+    .toMatch(/turned off/);
 
-  // Another device doesn't know: it asks for a code, but the email holds none
+  // Another device sees the usual passcode screen too
   const otherContext = await browser.newContext();
   const other = await otherContext.newPage();
   await other.goto("/sign-in");
   await emailField(other).fill(email);
   await other.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(heading(other)).toHaveText("Enter your passcode");
-  await expect
-    .poll(async () => (await lastEmail(email)).subject)
-    .toMatch(/turned off/);
   await otherContext.close();
 
   // Support confirms it's the owner and turns passcodes back on
@@ -98,9 +92,9 @@ test("turn off email passcodes, then support turns them back on", async ({
   await supportContext.close();
 
   // Now a passcode works again
-  await page
-    .getByRole("button", { name: /Support turned passcodes back on/ })
-    .click();
+  await page.getByRole("button", { name: "Use a different email" }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Use passcode" }).click();
   await expect(heading(page)).toHaveText("Enter your passcode");
   await expect
     .poll(async () => (await lastEmail(email)).subject)

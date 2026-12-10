@@ -83,16 +83,6 @@ Every setting is described in [Options](options.md).
 </template>
 ```
 
-**Sign-up page (optional).** The sign-in page already has a "Sign up" link, but you can also give account creation its own address. `src/pages/SignUpPage.vue`:
-
-```vue
-<template>
-  <q-page class="flex flex-center q-pa-lg">
-    <BetterAuthLogin view="sign-up" />
-  </q-page>
-</template>
-```
-
 **Account page.** `src/pages/AccountPage.vue`:
 
 ```vue
@@ -121,8 +111,7 @@ const routes: RouteRecordRaw[] = [
       }
     ]
   },
-  { path: "/sign-in", component: () => import("pages/SignInPage.vue") },
-  { path: "/sign-up", component: () => import("pages/SignUpPage.vue") }
+  { path: "/sign-in", component: () => import("pages/SignInPage.vue") }
 ];
 
 export default routes;

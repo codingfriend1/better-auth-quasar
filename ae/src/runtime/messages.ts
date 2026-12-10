@@ -98,34 +98,11 @@ export const defaultMessages: Record<string, string> = {
   "signIn.continue": "Continue",
   "signIn.withPasskey": "Continue with passkey",
   "signIn.withProvider": "Continue with {provider}",
-  "signIn.toSignUp": "Need an account?",
-  "signIn.toSignUpLink": "Sign up",
-
-  "signUp.title": "Create your account",
-  "signUp.submit": "Create account",
-  "signUp.toSignIn": "Already have an account?",
-  "signUp.toSignInLink": "Sign in",
 
   "chooseMethod.title": "Choose how to sign in",
   "chooseMethod.body": "Select a method",
   "chooseMethod.passkey": "Use passkey",
   "chooseMethod.passcode": "Use passcode",
-
-  "passkeyOnly.title": "Sign in with your passkey",
-  "passkeyOnly.body":
-    "Email passcodes are turned off for this account, so it signs in with a passkey only.",
-  "passkeyOnly.lostPasskeys": "Lost your passkeys?",
-
-  "lostPasskeys.title": "Lost your passkeys?",
-  "lostPasskeys.body":
-    "Email our support team at {email} from your account's email address. Once we've confirmed it's you, we'll turn email passcodes back on so you can sign in and add a new passkey.",
-  "lostPasskeys.bodyNoEmail":
-    "Contact our support team from your account's email address. Once we've confirmed it's you, we'll turn email passcodes back on so you can sign in and add a new passkey.",
-  "lostPasskeys.emailSupport": "Email support",
-  "lostPasskeys.emailSubject": "I lost my passkeys",
-  "lostPasskeys.emailBody":
-    "Hello, I lost my passkeys and email passcodes are turned off for my account ({email}). Please help me get back in.",
-  "lostPasskeys.sendCode": "Support turned passcodes back on: send me one",
 
   "passcode.title": "Enter your passcode",
   "passcode.body": "We sent a passcode to your email.",

@@ -68,7 +68,6 @@ With file-based routing (`build.filenameBasedRouting: true` in `quasar.config`, 
 ```
 src/pages/
   sign-in.vue          → /sign-in   (outside the layout: a clean screen)
-  sign-up.vue          → /sign-up
   index.vue            → the layout for everything below
   index/
     (index).vue        → /

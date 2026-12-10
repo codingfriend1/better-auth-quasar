@@ -26,9 +26,8 @@ Call `useSignInFlow()` in your component, then show the screen for `flow.step`. 
     </aside>
 
     <div class="sign-in-card__main">
-      <SignInScreen v-if="flow.step === 'sign-in' || flow.step === 'sign-up'" />
+      <SignInScreen v-if="flow.step === 'sign-in'" />
       <ChooseMethodScreen v-else-if="flow.step === 'choose-method'" />
-      <LostPasskeysScreen v-else-if="flow.step === 'lost-passkeys'" />
       <PasscodeScreen v-else-if="flow.step === 'passcode'" />
       <LinkSentScreen v-else-if="flow.step === 'link-sent'" />
       <PasskeySetupScreen v-else-if="flow.step === 'passkey-setup'" />
@@ -39,7 +38,6 @@ Call `useSignInFlow()` in your component, then show the screen for `flow.step`. 
 <script setup lang="ts">
 import {
   ChooseMethodScreen,
-  LostPasskeysScreen,
   LinkSentScreen,
   PasscodeScreen,
   PasskeySetupScreen,
@@ -78,14 +76,13 @@ Holds everything about signing in except the markup. Call it once, in the compon
 
 ```ts
 const flow = useSignInFlow({
-  view: "sign-up", // first screen. Default: "sign-in"
   redirect: false, // stay on this page when done. Default: true
   providers: ["google", "apple"], // social providers here. Default: signInMethods.socialProviders
   onSignedIn: () => console.log("Welcome!") // called when the user is signed in
 });
 ```
 
-`view`, `redirect` and `providers` also accept a ref or a getter, such as `() => props.view`.
+`redirect` and `providers` also accept a ref or a getter, such as `() => props.providers`.
 
 ### What it holds
 
@@ -100,31 +97,29 @@ const flow = useSignInFlow({
 | `providers`    | `string[]`          | Social providers to show: the `providers` option, or `signInMethods.socialProviders` |
 | `redirectTo`   | `string`            | Where the user goes when done                                                        |
 
-| Step              | Screen               | When                                                                                                                  |
-| ----------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `"sign-in"`       | `SignInScreen`       | The start                                                                                                             |
-| `"sign-up"`       | `SignInScreen`       | "Create your account"                                                                                                 |
-| `"choose-method"` | `ChooseMethodScreen` | A returning user who used a passkey on this device before, or whose account turned email passcodes off (passkey only) |
-| `"lost-passkeys"` | `LostPasskeysScreen` | Email passcodes are off and the passkeys are lost: how to reach support                                               |
-| `"passcode"`      | `PasscodeScreen`     | A passcode was emailed                                                                                                |
-| `"link-sent"`     | `LinkSentScreen`     | A sign-in link was emailed                                                                                            |
-| `"passkey-setup"` | `PasskeySetupScreen` | Signed in without a passkey: offer to create one                                                                      |
+| Step              | Screen               | When                                                      |
+| ----------------- | -------------------- | --------------------------------------------------------- |
+| `"sign-in"`       | `SignInScreen`       | The start                                                 |
+| `"choose-method"` | `ChooseMethodScreen` | A returning user who used a passkey on this device before |
+| `"passcode"`      | `PasscodeScreen`     | A passcode was emailed                                    |
+| `"link-sent"`     | `LinkSentScreen`     | A sign-in link was emailed                                |
+| `"passkey-setup"` | `PasskeySetupScreen` | Signed in without a passkey: offer to create one          |
 
 ### What it does
 
-| Action                         | What happens                                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `continueWithEmail()`          | Checks `email`, then offers a passkey (if used here before, or passkey only) or sends a passcode |
-| `sendCode()`                   | Emails a passcode and shows the passcode screen                                                  |
-| `verifyCode(code)`             | Signs in with the passcode                                                                       |
-| `resendCode()`                 | Emails a new passcode                                                                            |
-| `sendLink()` / `resendLink()`  | Emails a sign-in link                                                                            |
-| `signInWithPasskey()`          | Asks the browser for a passkey                                                                   |
-| `signInWithProvider("google")` | Goes to the provider's sign-in page                                                              |
-| `createPasskey()`              | Creates a passkey, then finishes                                                                 |
-| `finish()`                     | Calls `onSignedIn`, then goes to `redirectTo` (unless `redirect` is false)                       |
-| `go(step)`                     | Shows another screen and clears messages                                                         |
-| `back()`                       | Returns to the screen where the email was typed                                                  |
+| Action                         | What happens                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `continueWithEmail()`          | Checks `email`, then offers a passkey (if used here before) or sends a passcode |
+| `sendCode()`                   | Emails a passcode and shows the passcode screen                                 |
+| `verifyCode(code)`             | Signs in with the passcode                                                      |
+| `resendCode()`                 | Emails a new passcode                                                           |
+| `sendLink()` / `resendLink()`  | Emails a sign-in link                                                           |
+| `signInWithPasskey()`          | Asks the browser for a passkey                                                  |
+| `signInWithProvider("google")` | Goes to the provider's sign-in page                                             |
+| `createPasskey()`              | Creates a passkey, then finishes                                                |
+| `finish()`                     | Calls `onSignedIn`, then goes to `redirectTo` (unless `redirect` is false)      |
+| `go(step)`                     | Shows another screen and clears messages                                        |
+| `back()`                       | Returns to the screen where the email was typed                                 |
 
 It also suggests saved passkeys in the email field (browser autofill), sends signed-in users onward, and shows errors that come back from sign-in links and social providers (`?error=CODE`).
 
@@ -159,15 +154,14 @@ Mix your own markup with the built-in screens. For example, a custom first scree
 
 All of them must be inside `<BetterAuthLogin>` or a component that calls `useSignInFlow()`.
 
-| Component            | Shows                                                                                              | Slots                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `SignInScreen`       | Email field, Continue, passkey and social buttons, sign up / sign in link                          | `terms`, `footer`                        |
-| `ChooseMethodScreen` | "Use passkey" or "Use passcode"; for passkey-only accounts, "Use passkey" or "Lost your passkeys?" |
-| `LostPasskeysScreen` | "Email support" (with `supportEmail`), and "send me one" once support turned passcodes back on     |                                          |
-| `PasscodeScreen`     | The passcode field, resend with a 30 second wait, "Use a different email"                          | `footer` (holds the sign-in link button) |
-| `LinkSentScreen`     | "Check your email", resend link                                                                    |                                          |
-| `PasskeySetupScreen` | "Create passkey" or "Skip for now"                                                                 |                                          |
-| `ProviderButton`     | One "Continue with Google" button. Props: `provider`, `icon-only`                                  |                                          |
+| Component            | Shows                                                                     | Slots                                    |
+| -------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
+| `SignInScreen`       | Email field, Continue, passkey and social buttons                         | `terms`, `footer`                        |
+| `ChooseMethodScreen` | "Use passkey" or "Use passcode"                                           |                                          |
+| `PasscodeScreen`     | The passcode field, resend with a 30 second wait, "Use a different email" | `footer` (holds the sign-in link button) |
+| `LinkSentScreen`     | "Check your email", resend link                                           |                                          |
+| `PasskeySetupScreen` | "Create passkey" or "Skip for now"                                        |                                          |
+| `ProviderButton`     | One "Continue with Google" button. Props: `provider`, `icon-only`         |                                          |
 
 ### `PasscodeScreen` outside the sign-in flow
 

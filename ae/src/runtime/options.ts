@@ -37,13 +37,6 @@ export interface BetterAuthQuasarOptions {
   /** How the components look. Can also be set per component with the `ui` prop. */
   ui?: UiOptions;
 
-  /**
-   * Where users write when they lost their passkeys and turned off email passcodes,
-   * e.g. "support@example.com". Shown on the "Lost your passkeys?" screen with an
-   * "Email support" button. Default: none (the screen asks them to contact support).
-   */
-  supportEmail?: string;
-
   /** Number of digits in the emailed passcode. Must match the server. Default: 6. */
   passcodeLength?: number;
 
@@ -170,7 +163,6 @@ export function resolveOptions(options: BetterAuthQuasarOptions) {
       magicLink: options.signInMethods?.magicLink ?? true,
       socialProviders: options.signInMethods?.socialProviders ?? []
     },
-    supportEmail: options.supportEmail?.trim() || null,
     passcodeLength: options.passcodeLength ?? 6,
     ui: resolveUi(options.ui),
     jwt: options.jwt ?? false,

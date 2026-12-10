@@ -30,7 +30,6 @@ export { useAuthAction } from "./components/use-auth-action";
 export { providerLook, providerLooks } from "./components/providers";
 export { default as SignInScreen } from "./components/SignInScreen.vue";
 export { default as ChooseMethodScreen } from "./components/ChooseMethodScreen.vue";
-export { default as LostPasskeysScreen } from "./components/LostPasskeysScreen.vue";
 export { default as PasscodeScreen } from "./components/PasscodeScreen.vue";
 export { default as LinkSentScreen } from "./components/LinkSentScreen.vue";
 export { default as PasskeySetupScreen } from "./components/PasskeySetupScreen.vue";

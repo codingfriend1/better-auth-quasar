@@ -37,18 +37,10 @@
         :ui="{ dark: false }"
         @signed-in="emit('signed-in')"
       >
-        <template #footer="{ step, go }">
-          <span v-if="step === 'sign-in'">New patient?</span>
-          <span v-else>Already registered?</span>
-          <q-btn
-            flat
-            dense
-            no-caps
-            color="primary"
-            class="ba-link"
-            :label="step === 'sign-in' ? 'Create your account' : 'Sign in'"
-            @click="go(step === 'sign-in' ? 'sign-up' : 'sign-in')"
-          />
+        <template #footer>
+          <span
+            >New patient? Enter your email and we'll set up your account.</span
+          >
         </template>
       </BetterAuthLogin>
     </main>

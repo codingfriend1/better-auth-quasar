@@ -147,10 +147,6 @@ Turns "Allow one-time passcodes sent to your email" on or off. Off means the acc
 const { error } = await auth.setEmailSignIn(false);
 ```
 
-### `isPasskeyOnly(email)`
-
-`true` when this browser knows the account turned email passcodes off (it remembers after a sign-in). The sign-in screen uses it to skip the passcode option. Other browsers don't know, so the server refuses the code and explains in the email instead.
-
 ### `enableEmailSignInFor(email)`
 
 For your support team (the admin role): turns email passcodes back on for a customer who lost their passkeys, after you've confirmed it's them. Uses the admin plugin's `listUsers` and `updateUser`.

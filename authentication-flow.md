@@ -1,19 +1,12 @@
 - # Authentication & Account Management Flow
 
-  This document describes the email-first authentication system that uses one-time passcodes for verification and optional passkeys for faster subsequent sign-ins. Sign-in and account creation are handled through separate forms.
+  This document describes the email-first authentication system that uses one-time passcodes for verification and optional passkeys for faster subsequent sign-ins. Sign-in and account creation share one screen: a new email gets an account when its passcode is entered.
 
   ## Sign-in Screen
 
   - Email field
   - Button: Continue with passkey
   - Button: Continue with Google (or other connected providers)
-  - Link: Need an account? Sign up
-
-  ## Account Creation Screen
-
-  - Email field
-  - Button: Create account
-  - Link: Already have an account? Sign in
 
   ## After Email Submission
 
@@ -59,27 +52,9 @@
 
   If the user has no passkey (or chooses passcode), the standard passcode entry flow is used.
 
-  ## Returning User With Email Passcodes Turned Off
+  ## Accounts With Email Passcodes Turned Off
 
-  When this device knows the account turned off email passcodes (it remembers after a sign-in):
-
-  **Title:** Sign in with your passkey
-  **Body:** Email passcodes are turned off for this account, so it signs in with a passkey only.
-
-  - Button: Use passkey
-  - Link: Lost your passkeys?
-  - Link: Back
-
-  On another device, the usual passcode screen appears, but the email explains that passcodes are turned off instead of containing a code.
-
-  ### Lost Your Passkeys? Screen
-
-  **Title:** Lost your passkeys?
-  **Body:** Email our support team at support@example.com from your account's email address. Once we've confirmed it's you, we'll turn email passcodes back on so you can sign in and add a new passkey.
-
-  - Button: Email support (opens the user's email app)
-  - Button: Support turned passcodes back on: send me one
-  - Link: Back
+  The screens are exactly the same, so nobody can tell from them whether the switch is on or off. When the user picks a passcode (or a sign-in link), the email they get explains that passcodes are turned off and how to contact support, instead of holding a code.
 
   Support turns passcodes back on with an API call (the admin plugin's update-user, or `enableEmailSignInFor(email)` in the store).
 

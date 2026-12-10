@@ -17,7 +17,6 @@ export default defineBetterAuth({
 - [`routeGuards`](#routeguards)
 - [`getRoles`](#getroles)
 - [`jwt`](#jwt)
-- [`supportEmail`](#supportemail)
 - [`passcodeLength`](#passcodelength)
 - [`onDataExportRequest`](#ondataexportrequest)
 - [`messages`](#messages)
@@ -120,17 +119,6 @@ Turns on `getToken()`, which returns a JWT for calling your own APIs. Needs the 
 - Default: `false`
 
 See [JWTs](jwt.md).
-
-## `supportEmail`
-
-Where users write when they turned off email passcodes and lost their passkeys. The "Lost your passkeys?" screen shows it with an "Email support" button. Without it, the screen asks users to contact support without an address.
-
-- Type: `string`
-- Default: none
-
-```ts
-supportEmail: "support@example.com";
-```
 
 ## `passcodeLength`
 
