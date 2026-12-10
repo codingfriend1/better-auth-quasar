@@ -31,7 +31,7 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter playground exec tsx server/index.ts",
-      url: "http://localhost:3000/api/auth/ok",
+      url: "http://localhost:8787/api/auth/ok",
       reuseExistingServer: !process.env.CI
     },
     {

@@ -35,7 +35,7 @@ const script: Parameters<typeof defineInstallScript>[0] = async api => {
     findExisting("boot/better-auth") ?? `src/boot/better-auth.${ext}`;
   if (!existsSync(api.resolve.app(bootFile))) {
     api.renderFile("../src/templates/boot/better-auth.ts", bootFile, {
-      baseURL: "http://localhost:3000"
+      baseURL: "http://localhost:8787"
     });
   }
 

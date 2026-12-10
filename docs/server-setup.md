@@ -15,16 +15,57 @@ This extension is the client side. Your users' accounts live on a [Better Auth](
 
 ## Which server plugins you need
 
-| Feature in the app            | Server setting                                 |
-| ----------------------------- | ---------------------------------------------- |
-| Emailed passcodes (always on) | `emailOTP()` plugin                            |
-| Change email address          | `emailOTP({ changeEmail: { enabled: true } })` |
-| Magic links                   | `magicLink()` plugin                           |
-| Passkeys                      | `passkey()` from `@better-auth/passkey`        |
-| Social sign-in                | `socialProviders: { google: {...} }`           |
-| Delete account                | `user: { deleteUser: { enabled: true } }`      |
-| `getToken()`                  | `jwt()` plugin                                 |
-| `hasRole()` and `meta.roles`  | `admin()` plugin, or your own `role` field     |
+| Feature in the app                                   | Server setting                                  |
+| ---------------------------------------------------- | ----------------------------------------------- |
+| Emailed passcodes (always on)                        | `emailOTP()` plugin                             |
+| Change email address                                 | `emailOTP({ changeEmail: { enabled: true } })`  |
+| Magic links                                          | `magicLink()` plugin                            |
+| Passkeys                                             | `passkey()` from `@better-auth/passkey`         |
+| Social sign-in                                       | `socialProviders: { google: {...} }`            |
+| Delete account                                       | `user: { deleteUser: { enabled: true } }`       |
+| `getToken()`                                         | `jwt()` plugin                                  |
+| `hasRole()` and `meta.roles`                         | `admin()` plugin, or your own `role` field      |
+| "Allow one-time passcodes sent to your email" switch | `emailSignInSwitch()` (see below) and `admin()` |
+
+## The email passcode switch
+
+The account page has a switch, **Allow one-time passcodes sent to your email**, on by default. Users who turn it off sign in with a passkey only: someone who gets into their email can't use it to sign in. If they lose their passkeys, your support team turns it back on.
+
+Most of it is plain Better Auth: the setting is a user field, `emailSignInEnabled`, changed with Better Auth's own `updateUser`, and support turns it back on with the admin plugin's `POST /admin/update-user` `{ userId, data: { emailSignInEnabled: true } }` (the store's `enableEmailSignInFor(email)` does this). The rules live in a small plugin, [`playground/server/email-sign-in-switch.ts`](../playground/server/email-sign-in-switch.ts). Copy it into your server. It:
+
+- adds the `emailSignInEnabled` field (default `true`)
+- lets users turn it off only with a passkey and a recent sign-in
+- stops emailed passcodes and sign-in links from signing in while it's off, including ones sent earlier
+- keeps the last passkey while it's off
+
+Your email functions send a short note instead of the code or link while it's off, so nothing on screen reveals the setting:
+
+```ts
+import {
+  emailSignInOff,
+  emailSignInOffEmail,
+  emailSignInSwitch
+} from "./email-sign-in-switch";
+
+(emailOTP({
+  async sendVerificationOTP({ email, otp, type }, ctx) {
+    if (type === "sign-in" && (await emailSignInOff(ctx, email)))
+      return sendEmail({ to: email, ...emailSignInOffEmail });
+    await sendEmail({ to: email, subject: `Your code is ${otp}`, text: `...` });
+  }
+}),
+  magicLink({
+    async sendMagicLink({ email, url }, ctx) {
+      if (await emailSignInOff(ctx, email))
+        return sendEmail({ to: email, ...emailSignInOffEmail });
+      await sendEmail({ to: email, subject: "Your sign-in link", text: url });
+    }
+  }),
+  admin(),
+  emailSignInSwitch());
+```
+
+Set [`supportEmail`](options.md#supportemail) in the app so users know where to write.
 
 ## Complete example (Express)
 
@@ -48,7 +89,7 @@ import { sendEmail } from "./send-email";
 const APP_URL = process.env.APP_URL ?? "http://localhost:9000";
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:8787",
   secret: process.env.BETTER_AUTH_SECRET, // generate one with: npx auth secret
   database: new Database("auth.db"),
   trustedOrigins: [APP_URL],
@@ -121,14 +162,14 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json());
 // ...your own API routes
 
-app.listen(3000, () => console.log("Auth server on http://localhost:3000"));
+app.listen(8787, () => console.log("Auth server on http://localhost:8787"));
 ```
 
 Then point the app at it in `src/boot/better-auth.ts`:
 
 ```ts
 export default defineBetterAuth({
-  baseURL: "http://localhost:3000"
+  baseURL: "http://localhost:8787"
 });
 ```
 

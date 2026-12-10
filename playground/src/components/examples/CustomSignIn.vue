@@ -19,6 +19,7 @@
     <div class="custom-sign-in__main">
       <SignInScreen v-if="flow.step === 'sign-in' || flow.step === 'sign-up'" />
       <ChooseMethodScreen v-else-if="flow.step === 'choose-method'" />
+      <LostPasskeysScreen v-else-if="flow.step === 'lost-passkeys'" />
       <PasscodeScreen v-else-if="flow.step === 'passcode'" />
       <LinkSentScreen v-else-if="flow.step === 'link-sent'" />
       <PasskeySetupScreen v-else-if="flow.step === 'passkey-setup'" />
@@ -30,6 +31,7 @@
 import {
   ChooseMethodScreen,
   LinkSentScreen,
+  LostPasskeysScreen,
   PasscodeScreen,
   PasskeySetupScreen,
   SignInScreen,

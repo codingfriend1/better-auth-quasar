@@ -29,6 +29,9 @@ Sign in ──────────────┐            Create account
   Continue with passkey                    │
   Continue with Google…                    │
                       ▼                    ▼
+        (email passcodes turned off for this account, as known on this device?)
+           yes: Sign in with your passkey ──► passkey ──► done
+                  └─ Lost your passkeys? ──► Email support (they turn passcodes back on)
         (passkey used on this device before?)
            yes: Choose how to sign in ──► passkey ──► done
            no:  Enter your passcode ◄───────────────┘
@@ -174,12 +177,15 @@ It shows these sections:
 | --------------------- | ------------------------------------------------------------ | ----------------------------- |
 | Primary email address | See it and whether it's verified, change it with a passcode  | Always                        |
 | Passkeys              | Add, rename and remove passkeys                              | Passkeys are on and supported |
+| Email passcodes       | Turn "Allow one-time passcodes sent to your email" off or on | Always                        |
 | Your data             | Request a copy of their data                                 | `onDataExportRequest` is set  |
 | Sign out / Delete     | Sign out, or permanently delete the account after confirming | Always                        |
 
 Changing the email and confirming a deletion open in a dialog, so the user never loses their place. Messages appear inside the section they belong to.
 
-Deleting the account and changing the email need a recent sign-in. If the session is too old, the user sees "For your security, please sign in again before making this change." with a "Sign in again" link that brings them back here afterwards.
+Turning email passcodes off asks for confirmation and explains that, without passcodes, a user who loses their passkeys has to email support. It needs at least one passkey, and the last passkey can't be removed while it's off.
+
+Deleting the account, changing the email and the email passcode switch need a recent sign-in. If the session is too old, the user sees "For your security, please sign in again before making this change." with a "Sign in again" link that brings them back here afterwards.
 
 ### Props
 

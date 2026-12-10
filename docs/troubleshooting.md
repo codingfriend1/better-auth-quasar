@@ -60,7 +60,7 @@ Restart `quasar dev` after creating the file, so the extension picks it up.
 The playground needs two terminals: one for the test server and one for the app.
 
 ```bash
-pnpm run server   # auth server on port 3000
+pnpm run server   # auth server on port 8787
 pnpm dev          # app on port 9000
 ```
 

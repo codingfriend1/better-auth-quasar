@@ -11,7 +11,7 @@ export async function lastEmail(to: string) {
   await expect
     .poll(async () => {
       const response = await fetch(
-        `http://localhost:3000/dev/last-email?to=${encodeURIComponent(to)}`
+        `http://localhost:8787/dev/last-email?to=${encodeURIComponent(to)}`
       );
       email = response.ok ? await response.json() : null;
       return email;

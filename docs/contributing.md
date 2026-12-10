@@ -69,7 +69,7 @@ GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... pnpm run server
 To try role-protected pages, make every current user an admin:
 
 ```bash
-curl -X POST http://localhost:3000/dev/make-admin
+curl -X POST http://localhost:8787/dev/make-admin
 ```
 
 Other useful commands:
