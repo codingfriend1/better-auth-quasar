@@ -119,6 +119,48 @@ const notFresh: Reply = {
   body: { code: "SESSION_NOT_FRESH", message: "Session is not fresh" }
 };
 
+describe("deleteAccount", () => {
+  it("signs out once the account is deleted", async () => {
+    const { auth, sent } = setup(
+      {},
+      { "/delete-user": [{ body: { success: true, message: "User deleted" } }] }
+    );
+    const result = await auth.deleteAccount();
+    expect(result.data).toEqual({ emailSent: false });
+    expect(auth.user).toBeNull();
+    expect(auth.isAuthenticated).toBe(false);
+    expect(sent.find(r => r.path === "/delete-user")?.body).toEqual({});
+  });
+
+  it("stays signed in when the server emails a confirmation link", async () => {
+    const { auth, sent } = setup(
+      {},
+      {
+        "/get-session": [
+          {
+            body: {
+              user: { id: "u1", email: "a@example.com" },
+              session: { id: "s1" }
+            }
+          }
+        ],
+        "/delete-user": [
+          { body: { success: true, message: "Verification email sent" } }
+        ]
+      }
+    );
+    await auth.refresh();
+    const result = await auth.deleteAccount({
+      callbackURL: "https://app.example.com/sign-in"
+    });
+    expect(result.data).toEqual({ emailSent: true });
+    expect(auth.user?.email).toBe("a@example.com");
+    expect(sent.find(r => r.path === "/delete-user")?.body).toEqual({
+      callbackURL: "https://app.example.com/sign-in"
+    });
+  });
+});
+
 describe("reauthenticate", () => {
   it("returns SESSION_NOT_FRESH by default", async () => {
     const { auth, sent } = setup({}, { "/delete-user": [notFresh] });

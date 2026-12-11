@@ -15,17 +15,17 @@ This extension is the client side. Your users' accounts live on a [Better Auth](
 
 ## Which server plugins you need
 
-| Feature in the app                                   | Server setting                                  |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| Emailed passcodes (always on)                        | `emailOTP()` plugin                             |
-| Change email address                                 | `emailOTP({ changeEmail: { enabled: true } })`  |
-| Magic links                                          | `magicLink()` plugin                            |
-| Passkeys                                             | `passkey()` from `@better-auth/passkey`         |
-| Social sign-in                                       | `socialProviders: { google: {...} }`            |
-| Delete account                                       | `user: { deleteUser: { enabled: true } }`       |
-| `getToken()`                                         | `jwt()` plugin                                  |
-| `hasRole()` and `meta.roles`                         | `admin()` plugin, or your own `role` field      |
-| "Allow one-time passcodes sent to your email" switch | `emailSignInSwitch()` (see below) and `admin()` |
+| Feature in the app                                   | Server setting                                                                                                 |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Emailed passcodes (always on)                        | `emailOTP()` plugin                                                                                            |
+| Change email address                                 | `emailOTP({ changeEmail: { enabled: true } })`                                                                 |
+| Magic links                                          | `magicLink()` plugin                                                                                           |
+| Passkeys                                             | `passkey()` from `@better-auth/passkey`                                                                        |
+| Social sign-in                                       | `socialProviders: { google: {...} }`                                                                           |
+| Delete account                                       | `user: { deleteUser: { enabled: true } }`, optionally with `sendDeleteAccountVerification` to confirm by email |
+| `getToken()`                                         | `jwt()` plugin                                                                                                 |
+| `hasRole()` and `meta.roles`                         | `admin()` plugin, or your own `role` field                                                                     |
+| "Allow one-time passcodes sent to your email" switch | `emailSignInSwitch()` (see below) and `admin()`                                                                |
 
 ## The email passcode switch
 
