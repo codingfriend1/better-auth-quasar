@@ -434,6 +434,7 @@ For something completely your own, every action is also on the [store](store.md)
 | `deleteAccount.title`       | Delete account                                                                            |
 | `deleteAccount.body`        | This will permanently remove your account and all associated data. This cannot be undone. |
 | `deleteAccount.submit`      | Yes, delete account                                                                       |
+| `deleteAccount.emailSent`   | Check your email. Open the link we sent, on this device, to finish deleting your account. |
 | `deleteAccount.signInAgain` | Sign in again                                                                             |
 
 ## Error messages

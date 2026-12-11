@@ -1,5 +1,5 @@
 <template>
-  <AccountSection :error="action.error.value">
+  <AccountSection :error="action.error.value" :notice="notice">
     <template #actions>
       <div class="ba-actions">
         <q-btn
@@ -51,8 +51,10 @@ const action = useAuthAction();
 const dialogAction = useAuthAction();
 const { buttonProps } = useUi();
 const dialogOpen = shallowRef(false);
+const notice = shallowRef<string | null>(null);
 
 function open() {
+  notice.value = null;
   dialogAction.clear();
   dialogOpen.value = true;
 }
@@ -64,10 +66,20 @@ async function signOut() {
 }
 
 async function deleteAccount() {
-  const result = await dialogAction.run("delete", () => auth.deleteAccount());
-  if (result && !result.error) {
-    dialogOpen.value = false;
-    void router.replace(auth.options.routes.afterSignOut);
+  // Where the emailed confirmation link sends them once the account is gone
+  const callbackURL = new URL(
+    router.resolve(auth.options.routes.afterSignOut).href,
+    window.location.href
+  ).href;
+  const result = await dialogAction.run("delete", () =>
+    auth.deleteAccount({ callbackURL })
+  );
+  if (!result || result.error) return;
+  dialogOpen.value = false;
+  if (result.data.emailSent) {
+    notice.value = auth.text("deleteAccount.emailSent");
+    return;
   }
+  void router.replace(auth.options.routes.afterSignOut);
 }
 </script>

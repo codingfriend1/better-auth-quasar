@@ -165,14 +165,20 @@ Calls your `onDataExportRequest` with the current user.
 
 Signs out. The local state is cleared even if the server can't be reached.
 
-### `deleteAccount()`
+### `deleteAccount({ callbackURL? })`
 
-Permanently deletes the account. Needs a recent sign-in, otherwise returns `SESSION_NOT_FRESH`.
+Permanently deletes the account and signs out. Needs a recent sign-in, otherwise returns `SESSION_NOT_FRESH`.
+
+If the server confirms deletions by email (`sendDeleteAccountVerification`), nothing is deleted yet: `data.emailSent` is `true` and the user stays signed in. The account goes when they open the emailed link, which then sends them to `callbackURL`. `<BetterAuthAccount />` passes your `afterSignOut` page and shows "Check your email".
 
 ```ts
-const { error } = await auth.deleteAccount();
+const { data, error } = await auth.deleteAccount({
+  callbackURL: "https://app.example.com/goodbye"
+});
 if (error?.code === "SESSION_NOT_FRESH") {
   // ask the user to sign in again
+} else if (data?.emailSent) {
+  // tell them to open the link in their email
 }
 ```
 

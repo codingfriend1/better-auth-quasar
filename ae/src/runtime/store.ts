@@ -584,13 +584,31 @@ export const useBetterAuthStore = defineStore("better-auth", () => {
       : { data: undefined, error: null };
   }
 
-  /** Permanently deletes the account. Needs a recent sign-in (`SESSION_NOT_FRESH` otherwise). */
-  async function deleteAccount(): Promise<AuthResult> {
-    const result = await run(() => client.deleteUser({}));
+  /**
+   * Deletes the account, or starts deleting it. Needs a recent sign-in
+   * (`SESSION_NOT_FRESH` otherwise).
+   *
+   * When the server confirms deletions by email (`user.deleteUser.sendDeleteAccountVerification`),
+   * nothing is deleted yet: the result has `emailSent: true`, the person stays signed in, and
+   * the account goes when they open the emailed link. The link then sends them to
+   * `callbackURL`, which must be an origin the server trusts.
+   */
+  async function deleteAccount({
+    callbackURL
+  }: { callbackURL?: string } = {}): Promise<
+    AuthResult<{ emailSent: boolean }>
+  > {
+    const result = await run(() =>
+      client.deleteUser(callbackURL ? { callbackURL } : {})
+    );
     if (result.error) return { data: null, error: result.error };
+    const reply = result.data as { message?: string } | null | undefined;
+    if (reply?.message === "Verification email sent") {
+      return { data: { emailSent: true }, error: null };
+    }
     writePasskeyHint(false);
     setSession(null);
-    return { data: undefined, error: null };
+    return { data: { emailSent: false }, error: null };
   }
 
   return {

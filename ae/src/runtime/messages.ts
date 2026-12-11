@@ -198,5 +198,7 @@ export const defaultMessages: Record<string, string> = {
   "deleteAccount.body":
     "This will permanently remove your account and all associated data. This cannot be undone.",
   "deleteAccount.submit": "Yes, delete account",
+  "deleteAccount.emailSent":
+    "Check your email. Open the link we sent, on this device, to finish deleting your account.",
   "deleteAccount.signInAgain": "Sign in again"
 };
